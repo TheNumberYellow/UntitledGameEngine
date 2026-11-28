@@ -403,11 +403,11 @@
         }
     ],
     "Material": [
-        "C:/Users/Fraser/source/repos/TheNumberYellow/UntitledGameEngine/Assets/textures/concrete_hotspot_02.png",
-        "C:/Users/Fraser/source/repos/TheNumberYellow/UntitledGameEngine/Assets/textures/default_norm.png",
-        "C:/Users/Fraser/source/repos/TheNumberYellow/UntitledGameEngine/Assets/textures/default_roughness.png",
-        "C:/Users/Fraser/source/repos/TheNumberYellow/UntitledGameEngine/Assets/textures/default_metallic.png",
-        "C:/Users/Fraser/source/repos/TheNumberYellow/UntitledGameEngine/Assets/textures/default_ao.png"
+        "Assets/textures/concrete_hotspot_02.png",
+        "Assets/textures/default_norm.png",
+        "Assets/textures/default_roughness.png",
+        "Assets/textures/default_metallic.png",
+        "Assets/textures/default_ao.png"
     ],
-    "TexturePath": "C:/Users/Fraser/source/repos/TheNumberYellow/UntitledGameEngine/Assets/textures/concrete_hotspot_02.png"
+    "TexturePath": "Assets/textures/concrete_hotspot_02.png"
 }

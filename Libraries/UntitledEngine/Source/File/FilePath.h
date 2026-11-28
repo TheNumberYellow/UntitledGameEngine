@@ -47,23 +47,23 @@ public:
         }
     }
 
-    std::string GetFullPath()
+    std::string GetFullPath() const
     {
         return AbsolutePath;
     }
 
-    std::string GetRelativePath()
+    std::string GetRelativePath() const
     {
         return RelativePath;
     }
 
-    std::string GetFileName()
+    std::string GetFileName() const
     {
         size_t LastSlash = AbsolutePath.find_last_of('/');
         return AbsolutePath.substr(LastSlash + 1);
     }
 
-    std::string GetFileNameNoExt()
+    std::string GetFileNameNoExt() const
     {
         size_t LastSlash = AbsolutePath.find_last_of('/');
         size_t LastPeriod = AbsolutePath.find_last_of('.');
@@ -71,10 +71,16 @@ public:
         return AbsolutePath.substr(LastSlash + 1, LastPeriod - (LastSlash + 1));
     }
 
-    std::string GetExt()
+    std::string GetExt() const
     {
         size_t LastPeriod = AbsolutePath.find_last_of('.');
         return AbsolutePath.substr(LastPeriod);
+    }
+
+    bool operator<(const FilePath& other) const
+    {
+        return GetFullPath() < other.GetFullPath();
+        return GetFullPath() < other.GetFullPath();
     }
 
 private:

@@ -274,7 +274,7 @@ void ClientGameState::ProcessPacketData(const std::string& data)
         }
         if (typeStr == "NM" && InScene)
         {
-            AssetRegistry* Registry = AssetRegistry::Get();
+            ResourceModule* Registry = ResourceModule::Get();
             GraphicsModule* Graphics = GraphicsModule::Get();
 
             if (PacketData.contains("TextureO"))

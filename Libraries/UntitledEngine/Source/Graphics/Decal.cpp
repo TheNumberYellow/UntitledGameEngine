@@ -22,14 +22,14 @@ void SelectedDecal::Draw()
     // Draw the actual projector box of the decal
     AABB DecalProjectorAABB = AABB(Vec3f(-0.5f, -0.5f, -0.5f), Vec3f(0.5f, 0.5f, 0.5f));
 
-    Graphics->DebugDrawAABB(DecalProjectorAABB, Vec3f(1.0f, 0.0f, 1.0f), Trans.GetTransformMatrix());
+    Graphics->DebugDrawAABB(DecalProjectorAABB, 0.0f, Vec3f(1.0f, 0.0f, 1.0f), Trans.GetTransformMatrix());
 
     // Draw arrow to show the direction of the decal projection
     Vec3f forwardVector = Vec3f(0.0f, 0.0f, -1.0f) * Trans.GetRotation();
     Vec3f arrowStart = Trans.GetPosition() - (forwardVector * Trans.GetScale() * 0.5f);
     Vec3f arrowEnd = Trans.GetPosition();
 
-    Graphics->DebugDrawArrow(arrowStart, arrowEnd, Vec3f(0.9f, 0.9f, 1.0f));
+    Graphics->DebugDrawArrow(arrowStart, arrowEnd, 0.0f, Vec3f(0.9f, 0.9f, 1.0f));
 
     InputModule* Input = InputModule::Get();
 
@@ -38,7 +38,7 @@ void SelectedDecal::Draw()
         std::vector<Plane> planes = DecalPtr->GetProjectionCubePlanes();
         for (const Plane& plane : planes)
         {
-            Graphics->DebugDrawPlane(plane, 1.0f, Vec3f(1.0f, 0.0f, 0.0f));
+            Graphics->DebugDrawPlane(plane, 1.0f, 0.0f, Vec3f(1.0f, 0.0f, 0.0f));
         }
     }
     if (Input->IsKeyDown(Key::C))
@@ -58,7 +58,7 @@ void SelectedDecal::Draw()
             {
                 Vec3f a = face.Vertices[i];
                 Vec3f b = face.Vertices[(i + 1) % face.Vertices.size()];
-                Graphics->DebugDrawLine(a, b, Vec3f(0.0f, 1.0f, 0.0f), 0.02f);
+                Graphics->DebugDrawLine(a, b, 0.0f, Vec3f(0.0f, 1.0f, 0.0f), 0.02f);
             }
         }
     }

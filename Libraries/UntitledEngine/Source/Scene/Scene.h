@@ -159,13 +159,14 @@ public:
 
     Model* MenuListEntities(UIModule& ui, Font& font);
 
+    std::vector<FilePath> GetAllResourcePaths();
+
     void DrawSceneHierarchyPanel();
     void DrawSettingsPanel();
 
     void Save(std::string FileName);
 
     void Load(std::string FileName);
-    //void LegacyLoad(std::string FileName);
 
     void Clear();
 

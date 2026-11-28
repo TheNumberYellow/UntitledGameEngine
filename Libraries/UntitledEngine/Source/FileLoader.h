@@ -2,6 +2,8 @@
 
 #include "Platform\RendererPlatform.h"
 
+#include "Resource/ResourceModule.h"
+
 enum class Token
 {
     Texture,
@@ -20,7 +22,7 @@ enum class ParseState
 class FileLoader
 {
 public:
-    static StaticMesh_ID LoadOBJFile(std::string filePath, Renderer& renderer);
+    static StaticMesh_ID LoadOBJFileFromData(const ResourceData& data, Renderer& renderer);
     //static Scene LoadScene(std::string sceneFilePath, Renderer* renderer);
 
 private:

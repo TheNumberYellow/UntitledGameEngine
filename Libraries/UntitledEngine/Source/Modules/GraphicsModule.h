@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Asset/AssetRegistry.h"
+#include "Resource/ResourceModule.h"
 #include "Camera.h"
 
 #include "Interfaces/Resizeable_i.h"
@@ -81,6 +81,24 @@ struct DebugDrawTriangleInfo
     Vec4f colour;
 };
 
+struct TimedDebugDrawLineInfo
+{
+    TimedDebugDrawLineInfo(DebugDrawLineInfo info, float duration, float startTime) 
+        : info(info), duration(duration), startTime(startTime) {}
+    DebugDrawLineInfo info;
+    float duration;
+    float startTime;
+};
+
+struct TimedDebugDrawTriangleInfo
+{
+    TimedDebugDrawTriangleInfo(DebugDrawTriangleInfo info, float duration, float startTime) 
+        : info(info), duration(duration), startTime(startTime) {}
+    DebugDrawTriangleInfo info;
+    float duration;
+    float startTime;
+};
+
 struct BillboardRenderCommand
 {
     Texture_ID m_Texture;
@@ -144,13 +162,13 @@ public:
 
     void AttachTextureToFBuffer(Texture texture, Framebuffer_ID fBufferID);
     
-    Texture* CreateTexture(Vec2i size);
-    Texture* LoadTexture(std::string filePath, TextureMode minFilter = TextureMode::LINEAR, TextureMode magFilter = TextureMode::LINEAR);
-    Texture* LoadTextureAsync(std::string filePath);
+    Texture_ID CreateTexture(Vec2i size);
+    Texture_ID LoadTexture(const ResourceData& data, TextureMode minFilter = TextureMode::LINEAR, TextureMode magFilter = TextureMode::LINEAR);
+    Texture* LoadTextureAsync(ResourceData* data, FilePath path);
 
     void DeleteTexture(Texture_ID texID);
 
-    StaticMesh LoadMesh(std::string filePath);
+    StaticMesh_ID LoadMesh(const ResourceData& data);
 
     void SetActiveFrameBuffer(Framebuffer_ID fBufferID, bool clearBuffer = true);
     void SetActiveCubemapFace(Cubemap_ID fBufferID, int faceIndex, bool clearBuffer = true);
@@ -158,7 +176,6 @@ public:
     void ResizeGBuffer(GBuffer& Buffer, Vec2i Size);
     void ResetFrameBuffer();
 
-    //Material CreateMaterial(Texture AlbedoMap, Texture NormalMap, Texture RoughnessMap, Texture MetallicMap, Texture AOMap, Texture HeightMap);
     Material CreateMaterial(Texture* AlbedoMap, Texture* NormalMap, Texture* RoughnessMap, Texture* MetallicMap, Texture* AOMap);
     Material CreateMaterial(Texture* AlbedoMap, Texture* NormalMap, Texture* RoughnessMap, Texture* MetallicMap);
     Material CreateMaterial(Texture* AlbedoMap, Texture* NormalMap, Texture* RoughnessMap);
@@ -203,23 +220,24 @@ public:
 
     void InitializeDebugDraw();
     void InitializeDebugDraw(Framebuffer_ID fBuffer);
-    void DebugDrawLine(Vec3f a, Vec3f b, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f), float thickness = 0.03f);
-    void DebugDrawLine(LineSegment line, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f), float thickness = 0.03f);
+    
+    void DebugDrawLine(Vec3f a, Vec3f b, float duration = 0.0f, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f), float thickness = 0.03f);
+    void DebugDrawLine(LineSegment line, float duration = 0.0f, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f), float thickness = 0.03f);
     
     // Extremely slow, basically never use this
-    void DebugDrawModelMesh(Model model, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
-    void DebugDrawAABB(AABB box, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f), Mat4x4f transform = Mat4x4f());
-    void DebugDrawPoint(Vec3f p, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
-    void DebugDrawSphere(Vec3f p, float radius = 1.0f, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
-    void DebugDrawArrow(Vec3f a, Vec3f b, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
-    void DebugDrawCylinder(Vec3f base, Vec3f tip, float radius, int numSegments, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
-    void DebugDrawFrustum(Vec3f pos, Vec3f forward, Vec3f up, float fov, float aspectRatio, float nearPlane, float farPlane, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
-    void DebugDrawCone(Vec3f base, Vec3f tip, float baseRadius, int numSegments, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
+    void DebugDrawModelMesh(Model model, float duration = 0.0f, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
+    void DebugDrawAABB(AABB box, float duration = 0.0f, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f), Mat4x4f transform = Mat4x4f());
+    void DebugDrawPoint(Vec3f p, float duration = 0.0f, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
+    void DebugDrawSphere(Vec3f p, float radius = 1.0f, float duration = 0.0f, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
+    void DebugDrawArrow(Vec3f a, Vec3f b, float duration = 0.0f, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
+    void DebugDrawCylinder(Vec3f base, Vec3f tip, float radius, int numSegments, float duration = 0.0f, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
+    void DebugDrawFrustum(Vec3f pos, Vec3f forward, Vec3f up, float fov, float aspectRatio, float nearPlane, float farPlane, float duration = 0.0f, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
+    void DebugDrawCone(Vec3f base, Vec3f tip, float baseRadius, int numSegments, float duration = 0.0f, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
 
-    void DebugDrawTriangle(Vec3f a, Vec3f b, Vec3f c, Vec4f colour = Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
+    void DebugDrawTriangle(Vec3f a, Vec3f b, Vec3f c, float duration = 0.0f, Vec4f colour = Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
 
-    void DebugDrawPlane(Vec3f pointOnPlane, Vec3f planeNormal, float planeSize = 1.0f, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
-    void DebugDrawPlane(Plane plane, float planeSize = 1.0f, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
+    void DebugDrawPlane(Vec3f pointOnPlane, Vec3f planeNormal, float planeSize = 1.0f, float duration = 0.0f, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
+    void DebugDrawPlane(Plane plane, float planeSize = 1.0f, float duration = 0.0f, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
 
     Vec2i GetViewportSize();
 
@@ -227,8 +245,6 @@ public:
 
     // Inherited via IResizeable
     virtual void Resize(Vec2i newSize) override;
-
-    Texture_ID GetLightTexture();
 
     static GraphicsModule* Get() { return s_Instance; }
 
@@ -286,16 +302,16 @@ private:
     MeshData GetVertexDataForQuad();
     MeshData GetVertexDataFor3DQuad();
 
-    //std::unordered_map<Vec3f, std::vector<float>, Vec3fHash> m_DebugLineMap;
     std::vector<DebugDrawLineInfo> m_DebugLineInfos;
-
     std::vector<DebugDrawTriangleInfo> m_DebugTriangleInfos;
+
+    std::vector<TimedDebugDrawLineInfo> m_TimedDebugLineInfos;
+    std::vector<TimedDebugDrawTriangleInfo> m_TimedDebugTriangleInfos;    
 
     VertexBufferFormat m_DebugVertFormat;
     StaticMesh_ID m_DebugDrawMesh;
 
     StaticMesh_ID m_BillboardQuadMesh;
-    Texture_ID m_LightTexture;
 
     Framebuffer_ID m_ShadowBuffer;
     Framebuffer_ID m_SpotLightShadowBuffer;

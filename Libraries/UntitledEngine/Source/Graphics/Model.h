@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Asset/AssetRegistry.h"
+#include "Resource/ResourceModule.h"
 #include "Components/Component.h"
 #include "Material.h"
 #include "Interfaces/EditorClickable_i.h"

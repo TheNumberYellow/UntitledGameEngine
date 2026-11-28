@@ -483,11 +483,11 @@
         }
     ],
     "Material": [
-        "C:/Users/Fraser/source/repos/TheNumberYellow/UntitledGameEngine/Assets/textures/wood_beams.png",
-        "C:/Users/Fraser/source/repos/TheNumberYellow/UntitledGameEngine/Assets/textures/wood_beams.norm.png",
-        "C:/Users/Fraser/source/repos/TheNumberYellow/UntitledGameEngine/Assets/textures/wood_beams.rough.png",
-        "C:/Users/Fraser/source/repos/TheNumberYellow/UntitledGameEngine/Assets/textures/default_metallic.png",
-        "C:/Users/Fraser/source/repos/TheNumberYellow/UntitledGameEngine/Assets/textures/default_ao.png"
+        "Assets/textures/wood_beams.png",
+        "Assets/textures/wood_beams.norm.png",
+        "Assets/textures/wood_beams.rough.png",
+        "Assets/textures/default_metallic.png",
+        "Assets/textures/default_ao.png"
     ],
-    "TexturePath": "C:/Users/Fraser/source/repos/TheNumberYellow/UntitledGameEngine/Assets/textures/wood_beams.png"
+    "TexturePath": "Assets/textures/wood_beams.png"
 }

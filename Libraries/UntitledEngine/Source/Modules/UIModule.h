@@ -141,7 +141,7 @@ public:
     void BufferPanel(Framebuffer_ID fBuffer, Rect rect);
     void BufferPanel(Framebuffer_ID fBuffer, Vec2f size);
 
-    bool CheckBox(std::string name, bool& boolRef);
+    bool CheckBox(std::string name, bool& boolRef, bool showName = true);
 
     Click TextButton(std::string text, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f), Vec3f textColour = Vec3f(0.0f, 0.0f, 0.0f));
     Click TextButton(std::string text, PlacementSettings placeSettings, float borderWidth, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f), Vec3f textColour = Vec3f(0.0f, 0.0f, 0.0f));
@@ -151,7 +151,6 @@ public:
     Click BufferButton(std::string name, Framebuffer_ID fBuffer, Vec2f size, float borderWidth, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));
 
     void Text(std::string text, PlacementSettings placeSettings, Vec3f colour = Vec3f(0.1f, 0.1f, 0.4f));
-    void Text(std::string text, Vec2f position, Vec3f colour = Vec3f(0.1f, 0.1f, 0.4f));
     void Text(std::string text, Colour col = Colour(0.1f, 0.1f, 0.4f));
 
     void TextEntry(std::string name, std::string& stringRef, Vec2f size, Vec3f colour = Vec3f(1.0f, 1.0f, 1.0f));

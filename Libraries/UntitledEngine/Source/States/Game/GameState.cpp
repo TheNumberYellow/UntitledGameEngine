@@ -86,7 +86,7 @@ void GameState::LoadScene(Scene& InScene)
 
 void GameState::LoadScene(FilePath path)
 {
-    RuntimeScene.Load(path.GetFullPath());
+    RuntimeScene.Load(path.GetRelativePath());
     //RuntimeScene.Initialize();
 
     ViewportCamera = RuntimeScene.GetCamera();

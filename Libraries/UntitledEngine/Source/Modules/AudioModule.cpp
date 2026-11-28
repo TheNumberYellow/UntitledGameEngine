@@ -1,10 +1,11 @@
 #include "AudioModule.h"
 
 #include "GameEngine.h"
-
 #include <Windows.h>
-#include <fstream>
+#include <Resource/ResourceModule.h>
 
+#include <fstream>
+#include <spanstream>
 
 AudioModule* AudioModule::s_Instance = nullptr;
 
@@ -45,13 +46,11 @@ AudioModule::AudioModule()
 
 AudioModule::~AudioModule()
 {
-
     ALCcontext* context = alcGetCurrentContext();
     ALCdevice* device = alcGetContextsDevice(context);
     alcMakeContextCurrent(nullptr);
     alcDestroyContext(context);
     alcCloseDevice(device);
-
 }
 
 //void AudioModule::PlayAsyncSound(std::string filePath)
@@ -61,16 +60,21 @@ AudioModule::~AudioModule()
 
 AudioBuffer AudioModule::LoadWaveFile(std::string filePath)
 {
+    // TODO: Use ResourceModule to load the file + manage lifetime
+
     AudioBuffer audioBuffer;
 
-    std::ifstream file(filePath, std::ios::binary);
+    ResourceData data = ResourceModule::Get()->LoadFile(filePath);
 
-    if (!file.is_open())
+    if (data.IsEmpty())
     {
-        Engine::FatalError("Failed to open wave file: " + filePath);
-        return audioBuffer;
+        Engine::FatalError("Could not load wave file: " + filePath);
     }
-    
+
+    std::span<const char> dataSpan(reinterpret_cast<const char*>(data.GetData()), data.GetSize());
+
+    std::ispanstream file(dataSpan);
+
     // Read RIFF header
     RIFF_HEADER riffHeader;
     file.read(reinterpret_cast<char*>(&riffHeader), sizeof(RIFF_HEADER));
@@ -119,8 +123,6 @@ AudioBuffer AudioModule::LoadWaveFile(std::string filePath)
 
     // Free the data buffer memory
     audioData.clear();
-
-    file.close();
 
     return audioBuffer;
 }

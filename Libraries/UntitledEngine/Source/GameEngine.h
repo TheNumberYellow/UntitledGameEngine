@@ -2,7 +2,7 @@
 
 #include "Math/Math.h"
 
-#include "StringUtils.h"
+#include "Utils/StringUtils.h"
 
 #include "Platform/EnginePlatform.h"
 #include "Platform/RendererPlatform.h"
@@ -14,7 +14,6 @@
 
 #include "Scene/Scene.h"
 
-#include "MeshGenerator.h"
 #include "FileLoader.h"
 
 using ArgsList = std::string;

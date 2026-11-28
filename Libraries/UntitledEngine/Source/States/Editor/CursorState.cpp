@@ -871,7 +871,7 @@ void CursorState::UpdateSculptTool(double DeltaTime)
             if (FinalHit.hitModel->Type == ModelType::PLANE)
             {
                 Vec3f HitPoint = FinalHit.rayCastHit.hitPoint;
-                Graphics->DebugDrawSphere(HitPoint, SculptRadius, Vec3f(0.6f, 0.3f, 0.9f));
+                Graphics->DebugDrawSphere(HitPoint, SculptRadius, 0.0f, Vec3f(0.6f, 0.3f, 0.9f));
 
                 if (Input->GetMouseState().GetMouseButtonState(MouseButton::LMB) || Input->GetMouseState().GetMouseButtonState(MouseButton::RMB))
                 {
@@ -1562,7 +1562,7 @@ void CursorState::UpdateBoxTool()
                 BoxBeingCreated.min = Vec3f(minX, minY, HitPoint.z);
                 BoxBeingCreated.max = Vec3f(maxX, maxY, HitPoint.z + NewBoxHeight);
 
-                Graphics->DebugDrawAABB(BoxBeingCreated, Vec3f(0.1f, 1.0f, 0.3f));
+                Graphics->DebugDrawAABB(BoxBeingCreated, 0.0f, Vec3f(0.1f, 1.0f, 0.3f));
             }
         }
     }
@@ -1665,8 +1665,8 @@ void CursorState::UpdateCylinderTool()
         CylinderBeingCreated.radius = NewCylinderRadius; // Default radius, can be adjusted based on user input
         CylinderBeingCreated.top = NewCylinderStartPoint + Vec3f(0.0f, 0.0f, NewCylinderHeight);
         // Debug draw the cylinder being created
-        Graphics->DebugDrawPoint(NewCylinderStartPoint, Vec3f(1.0f, 0.0f, 0.0f)); // Draw the base point
-        Graphics->DebugDrawCylinder(CylinderBeingCreated.bottom, CylinderBeingCreated.top, CylinderBeingCreated.radius, NumCylinderSegments, Vec3f(0.5f, 0.7f, 0.3f));
+        Graphics->DebugDrawPoint(NewCylinderStartPoint, 0.0f, Vec3f(1.0f, 0.0f, 0.0f)); // Draw the base point
+        Graphics->DebugDrawCylinder(CylinderBeingCreated.bottom, CylinderBeingCreated.top, CylinderBeingCreated.radius, NumCylinderSegments, 0.0f, Vec3f(0.5f, 0.7f, 0.3f));
 
         if (ClickState.justReleased)
         {
@@ -1691,8 +1691,8 @@ void CursorState::UpdateCylinderTool()
         CylinderBeingCreated.top = NewCylinderStartPoint + Vec3f(0.0f, 0.0f, NewCylinderHeight);
 
         // Debug draw the cylinder being created
-        Graphics->DebugDrawPoint(NewCylinderStartPoint, Vec3f(1.0f, 0.0f, 0.0f)); // Draw the base point
-        Graphics->DebugDrawCylinder(CylinderBeingCreated.bottom, CylinderBeingCreated.top, CylinderBeingCreated.radius, NumCylinderSegments, Vec3f(0.5f, 1.0f, 0.4f));
+        Graphics->DebugDrawPoint(NewCylinderStartPoint, 0.0f, Vec3f(1.0f, 0.0f, 0.0f)); // Draw the base point
+        Graphics->DebugDrawCylinder(CylinderBeingCreated.bottom, CylinderBeingCreated.top, CylinderBeingCreated.radius, NumCylinderSegments, 0.0f, Vec3f(0.5f, 1.0f, 0.4f));
 
         if (ClickState.justReleased)
         {
@@ -1713,8 +1713,8 @@ void CursorState::UpdateCylinderTool()
         }
 
         // Debug draw the cylinder being created
-        Graphics->DebugDrawPoint(NewCylinderStartPoint, Vec3f(1.0f, 0.0f, 0.0f)); // Draw the base point
-        Graphics->DebugDrawCylinder(CylinderBeingCreated.bottom, CylinderBeingCreated.top, CylinderBeingCreated.radius, NumCylinderSegments, Vec3f(1.0f, 1.0f, 0.5f));
+        Graphics->DebugDrawPoint(NewCylinderStartPoint, 0.0f, Vec3f(1.0f, 0.0f, 0.0f)); // Draw the base point
+        Graphics->DebugDrawCylinder(CylinderBeingCreated.bottom, CylinderBeingCreated.top, CylinderBeingCreated.radius, NumCylinderSegments, 0.0f, Vec3f(1.0f, 1.0f, 0.5f));
 
         if (ClickState.justReleased)
         {
@@ -1821,8 +1821,8 @@ void CursorState::UpdatePlaneTool()
                 Vec3f VerticalBottom = SouthWest + ((float)i * ((SouthEast - SouthWest) / (float)NewPlaneSubdivisions));
                 Vec3f VerticalTop = NorthWest + ((float)i * ((NorthEast - NorthWest) / (float)NewPlaneSubdivisions));
 
-                Graphics->DebugDrawLine(HorizonalLeft, HorizontalRight, Green);
-                Graphics->DebugDrawLine(VerticalBottom, VerticalTop, Green);
+                Graphics->DebugDrawLine(HorizonalLeft, HorizontalRight, 0.0f, Green);
+                Graphics->DebugDrawLine(VerticalBottom, VerticalTop, 0.0f, Green);
             }
 
             //graphics.DebugDrawAABB(aabbBox, Vec3f(0.1f, 1.0f, 0.3f));
@@ -1915,7 +1915,7 @@ void CursorState::UpdateWaterTool()
                 float maxY = std::max(HitPoint.y, NewBoxStartPoint.y);
                 BoxBeingCreated.min = Vec3f(minX, minY, HitPoint.z);
                 BoxBeingCreated.max = Vec3f(maxX, maxY, HitPoint.z + NewBoxHeight);
-                Graphics->DebugDrawAABB(BoxBeingCreated, Vec3f(0.1f, 0.3f, 1.0f));
+                Graphics->DebugDrawAABB(BoxBeingCreated, 0.0f, Vec3f(0.1f, 0.3f, 1.0f));
             }
         }
     }
@@ -2007,7 +2007,7 @@ void CursorState::UpdateSliceTool()
                 SnappedHitPoint = HitPoint;
             }
 
-            Graphics->DebugDrawLine(SnappedHitPoint, SnappedHitPoint + HitPlaneNormal * 4.0f, Vec3f(1.0f, 0.5f, 0.5f));
+            Graphics->DebugDrawLine(SnappedHitPoint, SnappedHitPoint + HitPlaneNormal * 4.0f, 0.0f, Vec3f(1.0f, 0.5f, 0.5f));
             //Graphics->DebugDrawArrow(SnappedHitPoint, SnappedHitPoint + closestHit.hitNormal, Vec3f(1.0f, 0.5f, 0.5f));
             
             CurrentSliceState = SliceState::AwaitingFirstClick;
@@ -2046,8 +2046,8 @@ void CursorState::UpdateSliceTool()
                 SnappedHitPoint = HitPoint;
             }
 
-            Graphics->DebugDrawArrow(SnappedHitPoint, SnappedHitPoint + SliceHitPlane.normal, Vec3f(1.0f, 0.5f, 0.5f));
-            Graphics->DebugDrawArrow(SliceStartPoint, SliceStartPoint + SliceHitPlane.normal, Vec3f(0.5f, 1.0f, 0.5f));
+            Graphics->DebugDrawArrow(SnappedHitPoint, SnappedHitPoint + SliceHitPlane.normal, 0.0f, Vec3f(1.0f, 0.5f, 0.5f));
+            Graphics->DebugDrawArrow(SliceStartPoint, SliceStartPoint + SliceHitPlane.normal, 0.0f, Vec3f(0.5f, 1.0f, 0.5f));
 
             Plane SlicePlane;
             SlicePlane.center = SliceStartPoint + ((SnappedHitPoint - SliceStartPoint) * 0.5f);
@@ -2065,8 +2065,8 @@ void CursorState::UpdateSliceTool()
     }
     if (CurrentSliceState == SliceState::AwaitingConfirmation)
     {
-        Graphics->DebugDrawArrow(SliceEndPoint, SliceEndPoint + SliceHitPlane.normal, Vec3f(0.5f, 1.0f, 0.5f));
-        Graphics->DebugDrawArrow(SliceStartPoint, SliceStartPoint + SliceHitPlane.normal, Vec3f(0.5f, 1.0f, 0.5f));
+        Graphics->DebugDrawArrow(SliceEndPoint, SliceEndPoint + SliceHitPlane.normal, 0.0f, Vec3f(0.5f, 1.0f, 0.5f));
+        Graphics->DebugDrawArrow(SliceStartPoint, SliceStartPoint + SliceHitPlane.normal, 0.0f, Vec3f(0.5f, 1.0f, 0.5f));
 
         Plane SlicePlane;
         SlicePlane.center = SliceStartPoint + ((SliceEndPoint - SliceStartPoint) * 0.5f);
@@ -2178,7 +2178,7 @@ void CursorState::PreviewSlice(he::HalfEdgeMesh* TargetMesh, Plane SlicePlane)
         {
             Vec3f v0 = poly.Vertices[i];
             Vec3f v1 = poly.Vertices[(i + 1) % poly.Vertices.size()];
-            Graphics->DebugDrawLine(v0, v1, frontFaceColour);
+            Graphics->DebugDrawLine(v0, v1, 0.0f, frontFaceColour);
         }
     }
     for (auto& poly : backFaces)
@@ -2187,7 +2187,7 @@ void CursorState::PreviewSlice(he::HalfEdgeMesh* TargetMesh, Plane SlicePlane)
         {
             Vec3f v0 = poly.Vertices[i];
             Vec3f v1 = poly.Vertices[(i + 1) % poly.Vertices.size()];
-            Graphics->DebugDrawLine(v0, v1, backFaceColour);
+            Graphics->DebugDrawLine(v0, v1, 0.0f, backFaceColour);
         }
     }
 }

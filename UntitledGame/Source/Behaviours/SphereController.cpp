@@ -176,11 +176,11 @@ void SphereController::Update(Scene* Scene, double DeltaTime)
         Vec3f ballPos = m_Model->GetTransform().GetPosition();
         if (Grounded)
         {
-            GraphicsModule::Get()->DebugDrawArrow(ballPos, ballPos + -SceneIntersection.penetrationNormal * 3.0f, Colour(0.0f, 1.0f, 0.0f));
+            GraphicsModule::Get()->DebugDrawArrow(ballPos, ballPos + -SceneIntersection.penetrationNormal * 3.0f, 0.0f, Colour(0.0f, 1.0f, 0.0f));
         }
         else
         {
-            GraphicsModule::Get()->DebugDrawArrow(ballPos, ballPos + -SceneIntersection.penetrationNormal * 3.0f, Colour(1.0f, 0.0f, 0.0f));
+            GraphicsModule::Get()->DebugDrawArrow(ballPos, ballPos + -SceneIntersection.penetrationNormal * 3.0f, 0.0f, Colour(1.0f, 0.0f, 0.0f));
         }
 
     }
@@ -202,7 +202,7 @@ void SphereController::Update(Scene* Scene, double DeltaTime)
 
         for (int i = 0; i < LastXPositions.size() - 1; ++i)
         {
-            GraphicsModule::Get()->DebugDrawLine(LastXPositions[i], LastXPositions[i + 1], MakeColour(110, 255, 180));
+            GraphicsModule::Get()->DebugDrawLine(LastXPositions[i], LastXPositions[i + 1], 0.0f, MakeColour(110, 255, 180));
         }
     }
 
@@ -339,4 +339,5 @@ void SphereController::Initialize(Scene* Scene)
     AudioModule* Audio = AudioModule::Get();
     JumpSound = Audio->CreateAudioSource(Audio->LoadWaveFile("Assets/sound/Jump.wav"), 0.5f, 1.0f, false);
     LandSound = Audio->CreateAudioSource(Audio->LoadWaveFile("Assets/sound/Land.wav"), 1.0f, 1.0f, false);
+    
 }

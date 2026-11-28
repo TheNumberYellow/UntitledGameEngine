@@ -4,14 +4,14 @@
 #include <json.hpp>
 
 #include "Material.h"
-#include "Utils/FilePath.h"
-#include "Asset/Asset.h"
+#include "File/FilePath.h"
+#include "Resource/Resource.h"
 
 using json = nlohmann::json;
 
 struct Rect;
 
-class HotspotTexture : public Asset
+class HotspotTexture : public Resource
 {
 public:
     Material m_Material;

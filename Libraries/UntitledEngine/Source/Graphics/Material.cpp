@@ -1,6 +1,6 @@
 #include "Material.h"
 
-#include "Asset/AssetRegistry.h"
+#include "Resource/ResourceModule.h"
 
 
 void Material::Save(json& JsonObject)
@@ -26,12 +26,11 @@ Material Material::Load(json& JsonObject)
     if (metalPath.find("Assets") == std::string::npos) metalPath = "Assets/" + metalPath;
     if (aoPath.find("Assets") == std::string::npos) aoPath = "Assets/" + aoPath;
 
-    Texture* Albedo = AssetRegistry::Get()->LoadTexture(albedoPath);
-    Texture* Normal = AssetRegistry::Get()->LoadTexture(normalPath);
-    Texture* Roughness = AssetRegistry::Get()->LoadTexture(roughPath);
-    Texture* Metallic = AssetRegistry::Get()->LoadTexture(metalPath);
-    Texture* AO = AssetRegistry::Get()->LoadTexture(aoPath);
-
+    Texture* Albedo = ResourceModule::Get()->LoadTexture(albedoPath);
+    Texture* Normal = ResourceModule::Get()->LoadTexture(normalPath);
+    Texture* Roughness = ResourceModule::Get()->LoadTexture(roughPath);
+    Texture* Metallic = ResourceModule::Get()->LoadTexture(metalPath);
+    Texture* AO = ResourceModule::Get()->LoadTexture(aoPath);
     return Material(Albedo, Normal, Roughness, Metallic, AO);
 }
 

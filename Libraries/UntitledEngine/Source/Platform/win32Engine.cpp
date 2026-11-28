@@ -23,6 +23,7 @@ static bool inFocus = false;
 
 static int64_t TICKS_PER_SECOND;
 static int64_t LAST_FRAME_TICK_COUNT;
+static int64_t PROGRAM_START_TICK_COUNT;
 
 static UINT RawInputBufferSize = 64 * sizeof(RAWINPUT);
 static void* RawInputBuffer = nullptr;
@@ -44,9 +45,7 @@ float Engine::GetElapsedTime()
     int64_t tickCount;
     QueryPerformanceCounter((LARGE_INTEGER*)&tickCount);
 
-    float seconds = ((float)tickCount / (float)TICKS_PER_SECOND);
-
-    std::string message = std::to_string(seconds) + "\n";
+    float seconds = ((float)(tickCount - PROGRAM_START_TICK_COUNT) / (float)TICKS_PER_SECOND);
 
     return seconds;
 }
@@ -210,7 +209,6 @@ void Engine::SetMouseCursor(CursorType cursor)
 
     HCURSOR hCursor = LoadCursor(NULL, cursorID);
     SetCursor(hCursor);
-
 }
 
 void Engine::StopGame()
@@ -726,9 +724,8 @@ int WinMain(_In_ HINSTANCE InInstance, _In_opt_ HINSTANCE InPreviousInstance, _I
             waitForDebugger = true;
         }
     }
+
     LocalFree(argList);
-
-
 
     Instance = InInstance;
 
@@ -777,6 +774,7 @@ int WinMain(_In_ HINSTANCE InInstance, _In_opt_ HINSTANCE InPreviousInstance, _I
 
     QueryPerformanceFrequency((LARGE_INTEGER*)&TICKS_PER_SECOND);
     QueryPerformanceCounter((LARGE_INTEGER*)&LAST_FRAME_TICK_COUNT);
+    PROGRAM_START_TICK_COUNT = LAST_FRAME_TICK_COUNT;
 
     if (waitForDebugger)
     {
@@ -805,7 +803,33 @@ int WinMain(_In_ HINSTANCE InInstance, _In_opt_ HINSTANCE InPreviousInstance, _I
     Renderer renderer;
     NetworkInterface networkInterface;
 
+    
+    IFileLoader* fileLoader;
+#ifdef USE_EDITOR
+    fileLoader = new LooseFileLoader();
+#else
+    // TODO: Search for asset package file in the current directory
+
+    // Check if the assetpackage file exists
+    if (!std::filesystem::exists("res.dat"))
+    {
+        // If not, fall back to the loose file loader
+        Engine::Error("No resource file found.");
+        fileLoader = new LooseFileLoader();
+    }
+    else
+    {
+        fileLoader = new PackageFileLoader("res.dat");
+    }
+    
+#endif
+
+    ResourceModule Resources(fileLoader);
+    
     GraphicsModule Graphics(renderer);
+    
+    Resources.SetGraphicsModule(&Graphics);
+
     CollisionModule Collisions(renderer);
     TextModule Text(renderer);
     InputModule Input;
@@ -815,6 +839,7 @@ int WinMain(_In_ HINSTANCE InInstance, _In_opt_ HINSTANCE InPreviousInstance, _I
 
     // Temp audio test
     Audio.LoadWaveFile("Assets/sound/Jump.wav");
+    ResourceModule::Get()->AddToEngineRequiredAssets({ "Assets/sound/Jump.wav", "Assets/sound/Land.wav" });
 
     Graphics.Initialize();
 

@@ -14,8 +14,8 @@ void ServerGameState::OnInitialized(ArgsList args)
     ViewportBuffer = graphics->CreateGBuffer(Vec2i(800, 600));
     graphics->InitializeDebugDraw(ViewportBuffer.FinalOutput);
 
-    AssetRegistry* Registry = AssetRegistry::Get();
-    SphereModelPrototype = graphics->CreateModel(*Registry->LoadStaticMesh("Assets/models/UVBall.obj"), graphics->CreateMaterial(Registry->LoadTexture("Assets/textures/marble.jpg")));
+    ResourceModule* Registry = ResourceModule::Get();
+    SphereModelPrototype = graphics->CreateModel(*Registry->LoadStaticMesh("Assets/models/UVBall.obj"), graphics->CreateMaterial(Registry->LoadTexture("Assets/textures/DefaultTexture.png")));
 
 
     TestFont = TextModule::Get()->LoadFont("Assets/fonts/ARLRDBD.TTF", 30);

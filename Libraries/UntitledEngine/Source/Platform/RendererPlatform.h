@@ -8,6 +8,7 @@
 #include "EnginePlatform.h"
 #include "Math/Math.h"
 #include "GUID.hpp"
+#include "Resource/ResourceData.h"
 
 // Opaque handles for platform-specifically defined types
 typedef uGUID Framebuffer_ID;
@@ -185,9 +186,9 @@ public:
     Texture_ID AttachColourAttachmentToFrameBuffer(Framebuffer_ID buffer, TextureCreateInfo createInfo, int attachmentIndex);
 
     Texture_ID LoadTexture(Vec2i size, std::vector<unsigned char> textureData, ColourFormat format, TextureMode minTexMode = TextureMode::LINEAR, TextureMode magTexMode = TextureMode::LINEAR);
-    Texture_ID LoadTexture(std::string filePath, TextureMode minTexMode = TextureMode::LINEAR, TextureMode magTexMode = TextureMode::LINEAR);
+    Texture_ID LoadTexture(const ResourceData& data, TextureMode minTexMode = TextureMode::LINEAR, TextureMode magTexMode = TextureMode::LINEAR);
     
-    std::future<Texture_ID> LoadTextureAsync(std::string filePath, TextureMode minTexMode = TextureMode::LINEAR, TextureMode magTexMode = TextureMode::LINEAR);
+    std::future<Texture_ID> LoadTextureAsync(ResourceData* data, TextureMode minTexMode = TextureMode::LINEAR, TextureMode magTexMode = TextureMode::LINEAR);
 
     bool IsTextureValid(Texture_ID texID);
     bool IsFBufferTextureValid(Framebuffer_ID bufID);

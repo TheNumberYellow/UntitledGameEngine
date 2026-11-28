@@ -476,7 +476,7 @@ namespace
 
         }
         
-        OpenGLTexture(std::string filePath, TextureMode minTexMode, TextureMode magTexMode)
+        OpenGLTexture(const ResourceData& data, TextureMode minTexMode, TextureMode magTexMode)
         {
             GLenum glMinTextureMode = 0;
             GLenum glMagTextureMode = 0;
@@ -510,7 +510,7 @@ namespace
             stbi_set_flip_vertically_on_load(true);
 
             int width, height, channels;
-            unsigned char* textureData = stbi_load(filePath.c_str(), &width, &height, &channels, 0);
+            unsigned char* textureData = stbi_load_from_memory(data.GetData(), data.GetSize(), &width, &height, &channels, 0);
 
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
@@ -684,57 +684,57 @@ namespace
         OpenGLCubemap(std::string filepath)
         {
             //temp(fraser) obviously
-            std::vector<std::string> faces
-            {
-                "Assets/textures/right.png",
-                "Assets/textures/left.png",
-                
-                "Assets/textures/front.png",
-                "Assets/textures/back.png",
+            //std::vector<std::string> faces
+            //{
+            //    "Assets/textures/right.png",
+            //    "Assets/textures/left.png",
+            //    
+            //    "Assets/textures/front.png",
+            //    "Assets/textures/back.png",
 
-                "Assets/textures/top.png",
-                "Assets/textures/bottom.png",
-            };
+            //    "Assets/textures/top.png",
+            //    "Assets/textures/bottom.png",
+            //};
 
-            glGenTextures(1, &texture);
-            glBindTexture(GL_TEXTURE_CUBE_MAP, texture);
+            //glGenTextures(1, &texture);
+            //glBindTexture(GL_TEXTURE_CUBE_MAP, texture);
 
-            int width, height, nrChannels;
+            //int width, height, nrChannels;
 
-            //stbi_set_flip_vertically_on_load(true);
+            ////stbi_set_flip_vertically_on_load(true);
 
-            for (unsigned int i = 0; i < faces.size(); i++)
-            {
-                unsigned char* data = stbi_load(faces[i].c_str(), &width, &height, &nrChannels, 0);
-                if (data)
-                {
-                    // ASSUMPTION: all faces of the cubemap are the same size - which they should be, but if not this will cause problems
-                    size = Vec2i(width, height);
-                    glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i,
-                        0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data
-                    );
-                    stbi_image_free(data);
-                }
-                else
-                {
-                    Engine::FatalError("Cubemap tex failed to load at path : " + faces[i] + "\n");
-                    stbi_image_free(data);
-                }
-            }
+            //for (unsigned int i = 0; i < faces.size(); i++)
+            //{
+            //    unsigned char* data = stbi_load(faces[i].c_str(), &width, &height, &nrChannels, 0);
+            //    if (data)
+            //    {
+            //        // ASSUMPTION: all faces of the cubemap are the same size - which they should be, but if not this will cause problems
+            //        size = Vec2i(width, height);
+            //        glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i,
+            //            0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data
+            //        );
+            //        stbi_image_free(data);
+            //    }
+            //    else
+            //    {
+            //        Engine::FatalError("Cubemap tex failed to load at path : " + faces[i] + "\n");
+            //        stbi_image_free(data);
+            //    }
+            //}
 
-            glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-            glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-            glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-            glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+            //glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            //glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            //glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            //glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            //glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
 
-            if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-            {
-                Engine::FatalError("Cubemap framebuffer is not complete!");
-            }
+            //if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+            //{
+            //    Engine::FatalError("Cubemap framebuffer is not complete!");
+            //}
 
-            glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
-            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            //glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
+            //glBindFramebuffer(GL_FRAMEBUFFER, 0);
         }
 
         Vec2i size;
@@ -968,8 +968,8 @@ namespace
     };
 
     struct TextureLoadRequest
-    {
-        std::string filePath;
+    {   
+        const ResourceData* data;
         std::promise<Texture_ID> promise;
     };
 
@@ -995,10 +995,6 @@ namespace
 
     std::mutex textureMapMtx;
 
-    //TEMP (fraser)
-    Texture_ID whiteRenderTexture;
-    bool renderDebugMesh = false;
-
     void ResourceLoadThread(Renderer* renderer)
     {
         wglMakeCurrent(deviceContext, loadingContext);
@@ -1019,9 +1015,11 @@ namespace
             if (request)
             {
                 // Load texture
-                std::string filePath = request->filePath;
+                const ResourceData& data = *request->data;
 
-                Texture_ID tex = renderer->LoadTexture(request->filePath);
+                Texture_ID tex = renderer->LoadTexture(data);
+
+                delete request->data;
 
                 request->promise.set_value(tex);
             }
@@ -1239,10 +1237,6 @@ Renderer::Renderer()
 
     glViewport(0, 0, Engine::GetClientAreaSize().x, Engine::GetClientAreaSize().y);
 
-    // TODO(fraser): come up with a way for the .lib to store textures I want to be included in the engine (ie. white texture)
-    // Will probably write something to load an image into a header file which can be included wherever it's needed
-    whiteRenderTexture = LoadTexture("Assets/images/white.png");
-
     // TEMP(fraser)
     glLineWidth(1.0f);
     glEnable(GL_LINE_SMOOTH);
@@ -1350,9 +1344,9 @@ Texture_ID Renderer::LoadTexture(Vec2i size, std::vector<unsigned char> textureD
     return newID;
 }
 
-Texture_ID Renderer::LoadTexture(std::string filePath, TextureMode minTexMode, TextureMode magTexMode)
+Texture_ID Renderer::LoadTexture(const ResourceData& data, TextureMode minTexMode, TextureMode magTexMode)
 {
-    OpenGLTexture newTexture = OpenGLTexture(filePath, minTexMode, magTexMode);
+    OpenGLTexture newTexture = OpenGLTexture(data, minTexMode, magTexMode);
 
     Texture_ID newID = textureIDGenerator.Generate();
 
@@ -1360,10 +1354,10 @@ Texture_ID Renderer::LoadTexture(std::string filePath, TextureMode minTexMode, T
     return newID;
 }
 
-std::future<Texture_ID> Renderer::LoadTextureAsync(std::string filePath, TextureMode minTexMode, TextureMode magTexMode)
+std::future<Texture_ID> Renderer::LoadTextureAsync(ResourceData* data, TextureMode minTexMode, TextureMode magTexMode)
 {
     std::shared_ptr<TextureLoadRequest> loadRequest = std::make_shared<TextureLoadRequest>();
-    loadRequest->filePath = filePath;
+    loadRequest->data = data;
 
     std::future<Texture_ID> texFuture = loadRequest->promise.get_future();
     {

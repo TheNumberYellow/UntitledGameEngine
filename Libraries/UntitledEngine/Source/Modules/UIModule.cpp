@@ -143,8 +143,7 @@ UIModule::UIModule(GraphicsModule& graphics, TextModule& text, InputModule& inpu
     , m_Renderer(renderer)
     , UIElementFormat(VertexBufferFormat({ VertAttribute::Vec2f, VertAttribute::Vec2f }))
 {
-    AssetRegistry* Registry = AssetRegistry::Get();
-    m_DefaultButtonTexture = *Registry->LoadTexture("Assets/images/nine_cut_bw.png");
+    ResourceModule* Registry = ResourceModule::Get();
     m_DefaultButtonTexture = *Registry->LoadTexture("Assets/images/nine_cut_bw.png");
     m_DefaultFrameTexture = *Registry->LoadTexture("Assets/images/nine_cut_bw.png");
     m_DefaultTabTexture = *Registry->LoadTexture("Assets/images/nine_cut_bw.png");
@@ -152,6 +151,13 @@ UIModule::UIModule(GraphicsModule& graphics, TextModule& text, InputModule& inpu
 
     m_UncheckedBoxTexture = *Registry->LoadTexture("Assets/images/checkBoxUnchecked.png");
     m_CheckedBoxTexture = *Registry->LoadTexture("Assets/images/checkBoxChecked.png");
+
+    Registry->AddToEngineRequiredAssets("Assets/images/nine_cut_bw.png");
+    Registry->AddToEngineRequiredAssets("Assets/images/white.png");
+    Registry->AddToEngineRequiredAssets("Assets/images/checkBoxUnchecked.png");
+    Registry->AddToEngineRequiredAssets("Assets/images/checkBoxChecked.png");
+
+    Registry->AddToEngineRequiredAssets("Assets/fonts/ARLRDBD.TTF");
 
     // ~~~~~~~~~~~~~~~~~~~~~UI shader code~~~~~~~~~~~~~~~~~~~~~ //
     std::string vertShaderSource = R"(
@@ -208,6 +214,7 @@ UIModule::UIModule(GraphicsModule& graphics, TextModule& text, InputModule& inpu
     m_RectMesh = m_Renderer.CreateEmptyMesh(UIElementFormat, true);
 
     m_FrameFont = m_Text.LoadFont("Assets/fonts/ARLRDBD.TTF", 14);
+
 
     s_Instance = this;
 }
@@ -315,17 +322,17 @@ void UIModule::BufferPanel(Framebuffer_ID fBuffer, Vec2f size)
     BufferPanel(fBuffer, BufferRect);
 }
 
-bool UIModule::CheckBox(std::string name, bool& boolRef)
+bool UIModule::CheckBox(std::string name, bool& boolRef, bool showName)
 {
     if (!IsActive())
         return false;
 
     Texture checkBoxTexture = boolRef ? m_CheckedBoxTexture : m_UncheckedBoxTexture;
     
-    Text(name, MakeColour(0, 0, 0));
-    //m_Text.DrawText(name, &m_FrameFont, );
+    if (showName)
+        Text(name, MakeColour(0, 0, 0));
 
-    if (ImgButton(name, checkBoxTexture.GetID(), Vec2f(20.0f, 20.0f), 0.0f).clicked)
+    if (ImgButton(name + "_checkbox", checkBoxTexture.GetID(), Vec2f(20.0f, 20.0f), 0.0f).clicked)
     {
         boolRef = !boolRef;
         return true;
@@ -357,12 +364,13 @@ Click UIModule::TextButton(std::string text, PlacementSettings placeSettings, fl
 
     if (!ShouldDraw(BRect))
     {
+        // Still need to place element to update layout, but don't draw anything
+        PlaceElement(BRect);
         return Click();
     }
 
     Click Result = ButtonInternal(text, placeSettings, borderWidth, colour);
-
-
+    
     if (text != "")
     {
         //TODO: come up with better depth testing solution for rendering UI
@@ -473,12 +481,6 @@ void UIModule::Text(std::string text, PlacementSettings placeSettings, Vec3f col
     PlaceElement(desiredRect);
 }
 
-void UIModule::Text(std::string text, Vec2f position, Vec3f colour)
-{
-    position += GetFrame().location;
-    m_Text.DrawText(text, &m_FrameFont, position, colour);
-}
-
 void UIModule::Text(std::string text, Colour col)
 {
     if (!IsActive())
@@ -568,11 +570,7 @@ bool UIModule::StartFrame(std::string name, PlacementSettings placeSettings, flo
 
     Rect FrameRect = PlaceElement(placeSettings);
 
-    //rect.location += GetFrame().location;
-
     m_CurrentTabIndexStack.push_back(0);
-
-    //Engine::DEBUGPrint("Starting frame named " + name);
 
     FrameState* State = GetFrameState(name);
 
@@ -642,7 +640,7 @@ void UIModule::EndFrame()
     //m_Renderer.ClearStencilBuffer();
 
     FrameState* frameState = m_FrameStateStack.back();
-    //Engine::DEBUGPrint("Ending frame named " + frameState->name);
+
     Rect FrameRect = m_SubRectStack.top();
 
     m_CurrentTabIndexStack.pop_back();
@@ -674,18 +672,10 @@ void UIModule::EndFrame()
         float vertOffset = frameState->verticalOffset;
         float maxOffset = frameState->maxElementOffset;
 
-        //Engine::DEBUGPrintf("Vert offset: {}", vertOffset);
-        //Engine::DEBUGPrintf("Max offset: {}", maxOffset);
-
-
         FloatSliderInternal(frameState->name + "_Slider", SliderRect, frameState->verticalOffset, 0.0f, frameState->maxElementOffset, true, false);
     }
     else
     {
-        if (frameState->name == "Resources")
-        {
-            Engine::DEBUGPrint("No scrolling needed for Resources frame.");
-        }
         frameState->scrollingNeeded = false;
     }
 }
@@ -907,8 +897,6 @@ void UIModule::OnFrameEnd()
     {
         m_CurrentTabIndexStack.pop_back();
     }
-
-    //Engine::DEBUGPrint("~~~~ENDING FRAME~~~~");
 }
 
 Click UIModule::ButtonInternal(std::string name, PlacementSettings placeSettings, float borderWidth, Vec3f colour)
@@ -962,23 +950,17 @@ void UIModule::FloatSliderInternal(std::string name, Rect rect, float& outNum, f
 {
     if (!IsActive())
     {
-        if (name == "Resources_Slider")
-        {
-            Engine::DEBUGPrint("Resources_Slider inactive");
-        }
         return;
     }
+
+    InputModule* Input = InputModule::Get();
 
     FloatSliderState* SliderState = GetFloatSliderState(name);
 
     if (SliderState->sliding)
     {
-        if (!Engine::GetMouseDown())
+        if (!Input->GetMouseState().GetMouseButtonState(MouseButton::LMB).pressed)
         {
-            if (vertical)
-            {
-                Engine::DEBUGPrintf("Stopped sliding {}", (void*)&SliderState);
-            }
             SliderState->sliding = false;
         }
     }
@@ -1046,12 +1028,11 @@ void UIModule::FloatSliderInternal(std::string name, Rect rect, float& outNum, f
 
     Click SliderClick = ButtonInternal(name + "_Slider", PlacementSettings(PlacementType::RECT_ABSOLUTE, SliderRect), 2.0f, c_NiceBlue);
 
-    bool SliderContainsMouse = InputModule::Get()->GetMouseState().GetMouseButtonState(MouseButton::LMB).justPressed && TotalSize.Contains(Engine::GetMousePosition());
+    bool SliderContainsMouse = Input->GetMouseState().GetMouseButtonState(MouseButton::LMB).justPressed && TotalSize.Contains(Engine::GetMousePosition());
 
-    if ((SliderClick.clicking || SliderContainsMouse) && !SliderState->sliding)
+    if (!SliderState->sliding && (SliderClick.clicking || SliderContainsMouse))
     {
         // Initial grab of slider
-        Engine::DEBUGPrintf("Started sliding {}", (void*)&SliderState);
         SliderState->sliding = true;
     }
 
@@ -1081,18 +1062,6 @@ void UIModule::FloatSliderInternal(std::string name, Rect rect, float& outNum, f
         MouseVal = Math::Clamp(MouseVal, 0.0f, 1.0f);
 
         outNum = Math::Lerp(min, max, MouseVal);
-    }
-
-    if (vertical)
-    {
-        if (SliderState->sliding)
-        {
-            Engine::DEBUGPrintf("Sliding {}", (void*)&SliderState);
-        }
-        else
-        {
-            Engine::DEBUGPrintf("Not Sliding {}", (void*)&SliderState);
-        }
     }
 }
 
@@ -1587,8 +1556,17 @@ MeshData UIModule::GetVertexDataForEmptyBorderMesh(Rect rect, float borderWidth)
 
 ElementID UIModule::GetElementID(std::string name)
 {
-    // Combine name with per-frame unique number
-    return Hash::Combine(Hash::Hash_Value(name), Hash::Hash_Value(m_HashCount++));
+    size_t hash = Hash::Hash_Value(name);
+
+    // Add the parent frame's name to the hash if it exists
+    if (!m_FrameStateStack.empty())
+    {
+        FrameState* parentFrame = m_FrameStateStack.back();
+        size_t parentHash = Hash::Hash_Value(parentFrame->name);
+        hash = Hash::Combine(hash, parentHash);
+    }
+
+    return hash;
 }
 
 FrameState* UIModule::GetFrameState(std::string name)
@@ -1640,6 +1618,16 @@ TextEntryState* UIModule::GetTextEntryState(std::string name)
 
 FloatSliderState* UIModule::GetFloatSliderState(std::string name)
 {
+    //auto got = m_FloatSliderStates.find(name);
+    //if (got == m_FloatSliderStates.end())
+    //{
+    //    m_FloatSliderStates.emplace(name, FloatSliderState());
+    //}
+
+    //m_FloatSliderStates[name].m_Alive = true;
+
+    //return &m_FloatSliderStates[name];
+
     ElementID ID = GetElementID(name);
 
     auto got = m_FloatSliderStates.find(ID);
@@ -1711,11 +1699,6 @@ bool UIModule::IsActive()
         // We're not inside a frame element, so we're always active
         return true;
     }
-    //else if (m_InTabStack.size() == 1 && !m_InTabStack.back())
-    //{
-    //    // We're not in a tab, so always display (add more elements maybe later)
-    //    return true;
-    //}
     else
     {
         for (int i = 0; i < (m_InTabStack.size() < m_FrameStateStack.size() ? m_InTabStack.size() : m_FrameStateStack.size()); i++)
@@ -1728,17 +1711,6 @@ bool UIModule::IsActive()
 
         return true;
 
-        //// Get the state of the frame element we're in now
-        //FrameState* frameState = m_FrameStateStack.back();
-
-        //if (frameState->activeTab == m_TabIndexStack.back() - 1)
-        //{
-        //    return true;
-        //}
-        //else
-        //{
-        //    return false;
-        //}
     }
 }
 
@@ -1819,7 +1791,6 @@ void UIModule::RemoveInactiveElements()
     {
         if (!it->second.m_Alive)
         {
-            Engine::DEBUGPrint("KILLED SOMETHING!!!");
             it = m_FloatSliderStates.erase(it);
         }
         else

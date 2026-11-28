@@ -156,6 +156,8 @@ private:
     int CurrentCustomStateIndex = 0;
     bool UsingCustomGameState = false;
 
+    std::vector<std::string> LevelsIncludedInBuild;
+
     json EditorConfig;
 
     //--------------------

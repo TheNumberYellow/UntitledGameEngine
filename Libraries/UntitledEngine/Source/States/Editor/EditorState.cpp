@@ -433,7 +433,7 @@ void EditorState::LoadEditorResources()
     GraphicsModule* Graphics = GraphicsModule::Get();
     TextModule* Text = TextModule::Get();
 
-    AssetRegistry* Registry = AssetRegistry::Get();
+    ResourceModule* Registry = ResourceModule::Get();
 
     // Load textures needed for editor gizmos
     Texture* RedTexture = Registry->LoadTexture("Assets/textures/red.png");
@@ -541,8 +541,8 @@ void EditorState::LoadEditorResources()
 
 std::vector<Model> EditorState::LoadModels(GraphicsModule& graphics)
 {
-    AssetRegistry* Registry = AssetRegistry::Get();
-    
+    ResourceModule* Registry = ResourceModule::Get();
+
     std::vector<Model> LoadedModels;
 
     std::string path = "Assets/models";
@@ -573,7 +573,7 @@ std::vector<Material> EditorState::LoadMaterials(GraphicsModule& graphics)
 
     start = std::clock();
 
-    AssetRegistry* Registry = AssetRegistry::Get();
+    ResourceModule* Registry = ResourceModule::Get();
 
     std::vector<Material> LoadedMaterials;
 
@@ -627,7 +627,7 @@ std::vector<Material> EditorState::LoadMaterials(GraphicsModule& graphics)
 
 Material EditorState::LoadMaterial(std::filesystem::path materialPath)
 {
-    AssetRegistry* Registry = AssetRegistry::Get();
+    ResourceModule* Registry = ResourceModule::Get();
     GraphicsModule* Graphics = GraphicsModule::Get();
 
     bool useLazyLoad = true;
@@ -844,6 +844,11 @@ void EditorState::DrawLevelEditor(GraphicsModule* Graphics, UIModule* UI, double
 
     TextModule::Get()->DrawText("FPS: " + std::to_string(PrevAveFPS), &TestFont, GetEditorSceneViewportRect().location + Vec2f(0.0f, 30.0f));
 
+    float elapsedTime = (float)Engine::GetElapsedTime();
+
+    TextModule::Get()->DrawText("Elapsed Time: " + std::to_string(elapsedTime), &TestFont, GetEditorSceneViewportRect().location + Vec2f(0.0f, 60.0f));
+
+
     DrawEditorUI();
 }
 
@@ -851,7 +856,7 @@ void EditorState::DrawProjectSettingsEditor()
 {
     UIModule* UI = UIModule::Get();
     
-    UI->StartFrame("Project Build Settings", Vec2f(420.0f, 400.0f), 20.0f, c_NiceLighterBlue);
+    UI->StartFrame("Project Build Settings", Vec2f(420.0f, 800.0f), 20.0f, c_NiceLighterBlue);
 
     {
         std::string GameTypeButtonString;
@@ -888,6 +893,42 @@ void EditorState::DrawProjectSettingsEditor()
 
         UI->NewLine(40.0f);
 
+        UI->StartFrame("Included Levels", Vec2f(380.0f, 200.0f), 10.0f, c_Grey);
+        {
+            // Loop through all levels in levels folder and display them in a list
+            std::string LevelsPath = "Assets/levels";
+            for (const auto& entry : std::filesystem::directory_iterator(LevelsPath))
+            {
+                std::filesystem::path ext = entry.path().extension();
+                if (ext.string() == ".lvl")
+                {
+                    std::string fileName = entry.path().generic_string();
+                    std::string levelName = entry.path().stem().generic_string();
+
+                    bool isLevelIncluded = std::find(
+                        LevelsIncludedInBuild.begin(), LevelsIncludedInBuild.end(), levelName) != LevelsIncludedInBuild.end();
+
+                    if (UI->CheckBox("Include_" + levelName, isLevelIncluded, false))
+                    {
+                        if (!isLevelIncluded)
+                        {
+                            // Remove from included levels
+                            LevelsIncludedInBuild.erase(std::remove(LevelsIncludedInBuild.begin(), LevelsIncludedInBuild.end(), levelName), LevelsIncludedInBuild.end());
+                        }
+                        else
+                        {
+                            // Add to included levels
+                            LevelsIncludedInBuild.push_back(levelName);
+                        }
+                    }
+                    UI->Text(levelName, isLevelIncluded ? c_Maroon : c_Black);
+
+                    UI->NewLine();
+                }
+            }
+        }
+        UI->EndFrame();
+
         if (UI->TextButton("Build", Vec2f(380.0f, 60.0f), 10.0f, c_TopButton, Vec3f(1.0f, 1.0f, 1.0f)))
         {
             std::string BuildCommand = "BuildGame.bat " + CurrentLevelName + " " + GameTypeButtonString;
@@ -895,6 +936,33 @@ void EditorState::DrawProjectSettingsEditor()
             if (UsingCustomGameState) BuildCommand += " " + CustomGameStateNames[CurrentCustomStateIndex];
 
             Engine::RunCommand(BuildCommand);
+
+            // Collect resources used by level
+            std::vector<FilePath> ResourcePaths = EditorScene.GetAllResourcePaths();
+
+            // Add the path of the scene file itself
+            ResourcePaths.push_back(FilePath(CurrentLevelName));
+
+            // Add engine required resources
+            std::vector<FilePath> EngineRequiredResources = ResourceModule::Get()->GetEngineRequiredAssets();
+            ResourcePaths.insert(ResourcePaths.end(), EngineRequiredResources.begin(), EngineRequiredResources.end());
+
+            // Copy resources to build folder
+            //for (const FilePath& ResourcePath : ResourcePaths)
+            //{
+            //    std::string SourcePath = ResourcePath.GetFullPath();
+            //    std::string DestPath = "Gameout/" + ResourcePath.GetRelativePath();
+            //    std::filesystem::create_directories(std::filesystem::path(DestPath).parent_path());
+            //    std::filesystem::copy_file(SourcePath, DestPath, std::filesystem::copy_options::overwrite_existing);
+            //}
+
+            PackageFile packageFile;
+            for (const FilePath& resourcePath : ResourcePaths)
+            {
+                packageFile.AddResource(resourcePath);
+            }
+
+            packageFile.WriteToFile("Gameout/res.dat");
         }
     }
     UI->EndFrame();
@@ -2143,7 +2211,7 @@ void EditorState::DrawResourceTab(ResourceTab& Tab)
 
     if (Tab.Type == TabType::TEXTURE)
     {
-        Texture* tex = AssetRegistry::Get()->LoadTexture(Tab.ResourcePath.GetFullPath());
+        Texture* tex = ResourceModule::Get()->LoadTexture(Tab.ResourcePath.GetRelativePath());
 
         UI->ImgButton(Tab.ResourcePath.GetFileName(), tex->GetID(), Vec2f(500.0f, 500.0f), 10.0f, c_NiceYellow);
     }

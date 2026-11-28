@@ -1,9 +1,11 @@
 #include "HotspotTexture.h"
 
+#include <fstream>
+#include <spanstream>
+
 #include "GameEngine.h"
 #include <Math/Geometry.h>
-
-#include <fstream>
+#include <Resource/ResourceModule.h>
 
 void HotspotTexture::Save(std::string fileName)
 {
@@ -40,11 +42,17 @@ void HotspotTexture::Load(std::string fileName)
 {
     m_Hotspots.clear();
 
-    std::ifstream File(fileName);
-    if (!File.is_open())
+    ResourceData data = ResourceModule::Get()->LoadFile(fileName);
+
+    if (data.IsEmpty())
     {
-        Engine::FatalError("Could not open hotspot texture file: " + fileName);
+        Engine::FatalError("Could not load hotspot texture file: " + fileName);
     }
+
+    std::span<const char> dataSpan(reinterpret_cast<const char*>(data.GetData()), data.GetSize());
+
+    std::ispanstream File(dataSpan);
+
     json HotspotJson;
     File >> HotspotJson;
 
@@ -71,6 +79,4 @@ void HotspotTexture::Load(std::string fileName)
     }
 
     m_Path.SetPath(fileName);
-
-    File.close();
 }

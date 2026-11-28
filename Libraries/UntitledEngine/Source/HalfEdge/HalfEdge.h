@@ -2,7 +2,7 @@
 #include "Interfaces/EditorClickable_i.h"
 #include "Math/Math.h"
 
-
+#include "Scene/SceneObject.h"
 #include "States/Editor/CursorState.h"
 
 class Model;
@@ -185,9 +185,13 @@ namespace he
         virtual void ApplyMaterial(Material& inMaterial);
         virtual void ApplyHotspotTexture(HotspotTexture& inHotspotTexture) override;
         
+        void SubdivideFace();
+
     private:
 
         virtual bool IsEqual(const ISelectedObject& other) const override;
+
+        void RecalculateVertOffsetMatrices();
 
         bool isUserExtruding = false;
 
@@ -221,6 +225,7 @@ namespace he
 
         virtual bool IsEqual(const ISelectedObject& other) const override;
 
+        void RecalculateEdgeOffsetMatrices();
 
         he::HalfEdge* m_EdgePtr = nullptr;
         Transform m_Transform;
@@ -239,17 +244,13 @@ namespace he
 
         void MakeCylinder(Vec3f baseCenter, float radius, float height, int numSegments, Material inMaterial);
 
-        void SubDivide();
-
-        void SubDivideFace(Face* inFace);
-
         void DeleteFace(Face* inFace);
 
         void FlipFace(Face* inFace);
 
         void ExtrudeFace(he::Face* inFace);
 
-        void SplitEdge(HalfEdge* inEdge);
+        void RefineEdge(HalfEdge* inEdge);
 
         bool Slice(
             Plane inPlane, 

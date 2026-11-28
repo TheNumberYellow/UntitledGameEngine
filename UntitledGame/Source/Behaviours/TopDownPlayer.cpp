@@ -24,7 +24,7 @@ void TopDownPlayer::Update(Scene* Scene, double DeltaTime)
     //UI.TextButton(TimeAliveString, Rect(Vec2f(50.0f, 50.0f), Vec2f(100.0f, 100.0f)), 2.0f);
     if (!Started)
     {
-        AssetRegistry* Registry = AssetRegistry::Get();
+        ResourceModule* Registry = ResourceModule::Get();
         GhostModelPrototype = Graphics.CreateModel(*Registry->LoadStaticMesh("Assets/models/Ghost.obj"), Graphics.CreateMaterial(Registry->LoadTexture("Assets/textures/Ghost.png")));
         BulletModelPrototype = Graphics.CreateModel(*Registry->LoadStaticMesh("Assets/models/Buckyball.obj"), Graphics.CreateMaterial(Registry->LoadTexture("Assets/textures/transpink.png")));
 

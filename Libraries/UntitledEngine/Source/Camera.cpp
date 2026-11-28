@@ -160,20 +160,20 @@ void Camera::DebugDrawCamFrustum()
         //Graphics->DebugDrawPoint(Corners[i]);
     }
 
-    Graphics->DebugDrawLine(Corners[0], Corners[1], MakeColour(125, 255, 125));
-    Graphics->DebugDrawLine(Corners[1], Corners[2], MakeColour(125, 255, 125));
-    Graphics->DebugDrawLine(Corners[2], Corners[3], MakeColour(125, 255, 125));
-    Graphics->DebugDrawLine(Corners[3], Corners[0], MakeColour(125, 255, 125));
+    Graphics->DebugDrawLine(Corners[0], Corners[1], 0.0f, MakeColour(125, 255, 125));
+    Graphics->DebugDrawLine(Corners[1], Corners[2], 0.0f, MakeColour(125, 255, 125));
+    Graphics->DebugDrawLine(Corners[2], Corners[3], 0.0f, MakeColour(125, 255, 125));
+    Graphics->DebugDrawLine(Corners[3], Corners[0], 0.0f, MakeColour(125, 255, 125));
 
-    Graphics->DebugDrawLine(Corners[4], Corners[5], MakeColour(255, 125, 125));
-    Graphics->DebugDrawLine(Corners[5], Corners[6], MakeColour(255, 125, 125));
-    Graphics->DebugDrawLine(Corners[6], Corners[7], MakeColour(255, 125, 125));
-    Graphics->DebugDrawLine(Corners[7], Corners[4], MakeColour(255, 125, 125));
+    Graphics->DebugDrawLine(Corners[4], Corners[5], 0.0f, MakeColour(255, 125, 125));
+    Graphics->DebugDrawLine(Corners[5], Corners[6], 0.0f, MakeColour(255, 125, 125));
+    Graphics->DebugDrawLine(Corners[6], Corners[7], 0.0f, MakeColour(255, 125, 125));
+    Graphics->DebugDrawLine(Corners[7], Corners[4], 0.0f, MakeColour(255, 125, 125));
 
-    Graphics->DebugDrawLine(Corners[0], Corners[4]);
-    Graphics->DebugDrawLine(Corners[1], Corners[5]);
-    Graphics->DebugDrawLine(Corners[2], Corners[6]);
-    Graphics->DebugDrawLine(Corners[3], Corners[7]);
+    Graphics->DebugDrawLine(Corners[0], Corners[4], 0.0f);
+    Graphics->DebugDrawLine(Corners[1], Corners[5], 0.0f);
+    Graphics->DebugDrawLine(Corners[2], Corners[6], 0.0f);
+    Graphics->DebugDrawLine(Corners[3], Corners[7], 0.0f);
 
 }
 

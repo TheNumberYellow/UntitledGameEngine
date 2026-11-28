@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Utils/FilePath.h"
+#include "File/FilePath.h"
 
-class Asset
+class Resource
 {
 public:
     FilePath Path;

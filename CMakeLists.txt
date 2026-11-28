@@ -38,7 +38,7 @@ set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 set_property(GLOBAL PROPERTY PREDEFINED_TARGETS_FOLDER "CMake_Folder")
 
 
-set( CMAKE_CXX_STANDARD 20 )
+set( CMAKE_CXX_STANDARD 23 )
 add_definitions(-DUNICODE -D_UNICODE)
 
 add_subdirectory( Libraries/UntitledEngine )

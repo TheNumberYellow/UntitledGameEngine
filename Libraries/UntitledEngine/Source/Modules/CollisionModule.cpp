@@ -418,11 +418,11 @@ RayCastHit CollisionModule::RayCast(Ray ray, OctreeNode* node, const Mat4x4f& te
     {
         if (node->IsLeaf)
         {
-            GraphicsModule::Get()->DebugDrawAABB(node->Bounds, Vec3f(0.95f, 0.35f, 0.25f), tempTrans);
+            GraphicsModule::Get()->DebugDrawAABB(node->Bounds, 0.0f, Vec3f(0.95f, 0.35f, 0.25f), tempTrans);
         }
         else
         {
-            GraphicsModule::Get()->DebugDrawAABB(node->Bounds, Vec3f(0.2f, 0.9f, 0.1f), tempTrans);
+            GraphicsModule::Get()->DebugDrawAABB(node->Bounds, 0.0f, Vec3f(0.2f, 0.9f, 0.1f), tempTrans);
         }
     }
 
@@ -440,9 +440,9 @@ RayCastHit CollisionModule::RayCast(Ray ray, OctreeNode* node, const Mat4x4f& te
                 TransformedTri.b = TransformedTri.b * tempTrans;
                 TransformedTri.c = TransformedTri.c * tempTrans;
 
-                GraphicsModule::Get()->DebugDrawLine(TransformedTri.a, TransformedTri.b, Vec3f(0.5f, 0.5f, 0.9f));
-                GraphicsModule::Get()->DebugDrawLine(TransformedTri.b, TransformedTri.c, Vec3f(0.5f, 0.5f, 0.9f));
-                GraphicsModule::Get()->DebugDrawLine(TransformedTri.c, TransformedTri.a, Vec3f(0.5f, 0.5f, 0.9f));
+                GraphicsModule::Get()->DebugDrawLine(TransformedTri.a, TransformedTri.b, 0.0f, Vec3f(0.5f, 0.5f, 0.9f));
+                GraphicsModule::Get()->DebugDrawLine(TransformedTri.b, TransformedTri.c, 0.0f, Vec3f(0.5f, 0.5f, 0.9f));
+                GraphicsModule::Get()->DebugDrawLine(TransformedTri.c, TransformedTri.a, 0.0f, Vec3f(0.5f, 0.5f, 0.9f));
 
             }
 
@@ -706,11 +706,11 @@ Intersection CollisionModule::SphereIntersection(Sphere sphere, OctreeNode* node
     {
         if (node->IsLeaf)
         {
-            GraphicsModule::Get()->DebugDrawAABB(node->Bounds, Vec3f(0.95f, 0.35f, 0.25f), tempTrans);
+            GraphicsModule::Get()->DebugDrawAABB(node->Bounds, 0.0f, Vec3f(0.95f, 0.35f, 0.25f), tempTrans);
         }
         else
         {
-            GraphicsModule::Get()->DebugDrawAABB(node->Bounds, Vec3f(0.2f, 0.9f, 0.1f), tempTrans);
+            GraphicsModule::Get()->DebugDrawAABB(node->Bounds, 0.0f, Vec3f(0.2f, 0.9f, 0.1f), tempTrans);
         }
     }
 
@@ -728,9 +728,9 @@ Intersection CollisionModule::SphereIntersection(Sphere sphere, OctreeNode* node
                 TransformedTri.b = TransformedTri.b * tempTrans;
                 TransformedTri.c = TransformedTri.c * tempTrans;
 
-                GraphicsModule::Get()->DebugDrawLine(TransformedTri.a, TransformedTri.b, Vec3f(0.5f, 0.5f, 0.9f));
-                GraphicsModule::Get()->DebugDrawLine(TransformedTri.b, TransformedTri.c, Vec3f(0.5f, 0.5f, 0.9f));
-                GraphicsModule::Get()->DebugDrawLine(TransformedTri.c, TransformedTri.a, Vec3f(0.5f, 0.5f, 0.9f));
+                GraphicsModule::Get()->DebugDrawLine(TransformedTri.a, TransformedTri.b, 0.0f, Vec3f(0.5f, 0.5f, 0.9f));
+                GraphicsModule::Get()->DebugDrawLine(TransformedTri.b, TransformedTri.c, 0.0f, Vec3f(0.5f, 0.5f, 0.9f));
+                GraphicsModule::Get()->DebugDrawLine(TransformedTri.c, TransformedTri.a, 0.0f, Vec3f(0.5f, 0.5f, 0.9f));
             }
 
             if (TriIntersection.hit && TriIntersection.penetrationDepth > DeepestIntersection.penetrationDepth)

@@ -22,7 +22,7 @@ void SelectedDirectionalLight::Draw()
 
     AABB LightAABB = AABB(DirLightPtr->position - Vec3f(0.35f, 0.35f, 0.35f), DirLightPtr->position + Vec3f(0.35f, 0.35f, 0.35f));
 
-    Graphics->DebugDrawAABB(LightAABB, c_SelectedBoxColour);
+    Graphics->DebugDrawAABB(LightAABB, 0.0f, c_SelectedBoxColour);
 }
 
 void SelectedDirectionalLight::Update()

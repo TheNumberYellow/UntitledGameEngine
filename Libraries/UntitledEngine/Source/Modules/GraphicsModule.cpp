@@ -2259,6 +2259,7 @@ GraphicsModule::GraphicsModule(Renderer& renderer)
 
     m_SkyboxMesh = m_Renderer.LoadMesh(VertexBufferFormat({ VertAttribute::Vec3f }), skyboxVertices);
     m_SkyboxCubemap = m_Renderer.LoadCubemap("asda");
+    
     m_IsSkyboxSet = true;
 
     m_PointLightShadowCubemap = m_Renderer.CreateCubemap(Vec2i(1024, 1024), ColourFormat::DEPTH);
@@ -2277,12 +2278,6 @@ GraphicsModule::GraphicsModule(Renderer& renderer)
 
     m_BillboardQuadMesh = m_Renderer.LoadMesh(quadMeshFormat, quadMeshData.first, quadMeshData.second);
 
-    m_LightTexture = m_Renderer.LoadTexture("Assets/images/light.png", TextureMode::LINEAR, TextureMode::NEAREST);
-
-    //AssetRegistry* Registry = AssetRegistry::Get();
-    m_UnitSphereMesh = LoadMesh("Assets/models/UnitSphereLess.obj");
-    m_UnitCubeMesh = LoadMesh("Assets/models/UnitCube.obj");
-
     s_Instance = this;
 }
 
@@ -2292,7 +2287,7 @@ GraphicsModule::~GraphicsModule()
 
 void GraphicsModule::Initialize()
 {
-    AssetRegistry* Registry = AssetRegistry::Get();
+    ResourceModule* Registry = ResourceModule::Get();
 
     m_DefaultNormalMap = *Registry->LoadTexture("Assets/textures/default_norm.png");
     m_DefaultMetallicMap = *Registry->LoadTexture("Assets/textures/default_metallic.png");
@@ -2309,7 +2304,35 @@ void GraphicsModule::Initialize()
         Registry->LoadTexture("Assets/textures/pirate-gold.metal.png"),
         Registry->LoadTexture("Assets/textures/pirate-gold.ao.png"));
 
-    //m_TestMaterial = CreateMaterial(Registry->LoadTexture("Assets/textures/blotches.png"));
+    m_UnitSphereMesh = *Registry->LoadStaticMesh("Assets/models/UnitSphereLess.obj");
+    m_UnitCubeMesh = *Registry->LoadStaticMesh("Assets/models/UnitCube.obj");
+
+    Registry->AddToEngineRequiredAssets(
+        {
+            "Assets/textures/default_norm.png",
+            "Assets/textures/default_metallic.png",
+            "Assets/textures/default_roughness.png",
+            "Assets/textures/default_ao.png",
+            "Assets/textures/default_height.png",
+            "Assets/textures/White_Debug.png",
+            "Assets/textures/White_Debug.norm.png",
+            "Assets/textures/pirate-gold.png",
+            "Assets/textures/pirate-gold.norm.png",
+            "Assets/textures/pirate-gold.rough.png",
+            "Assets/textures/pirate-gold.metal.png",
+            "Assets/textures/pirate-gold.ao.png",
+
+            "Assets/models/UnitSphereLess.obj",
+            "Assets/models/UnitCube.obj",
+
+            // Temp: add skybox textures to required engine resources
+            "Assets/textures/right.png",
+            "Assets/textures/left.png",
+            "Assets/textures/top.png",
+            "Assets/textures/bottom.png",
+            "Assets/textures/front.png",
+            "Assets/textures/back.png"
+        });
 }
 
 GBuffer GraphicsModule::CreateGBuffer(Vec2i Size)
@@ -2908,44 +2931,35 @@ void GraphicsModule::DeleteFBuffer(Framebuffer_ID Buffer)
     m_Renderer.DeleteFrameBuffer(Buffer);
 }
 
-Texture* GraphicsModule::CreateTexture(Vec2i size)
+Texture_ID GraphicsModule::CreateTexture(Vec2i size)
 {
     Texture_ID Id = m_Renderer.CreateEmptyTexture(size);
 
-    Texture Result;
-    Result.SetID(Id);
-    Result.LoadedFromFile = false;
-    Result.Loaded = true;
-
-    return new Texture(Result);
+    return Id;
 }
 
-Texture* GraphicsModule::LoadTexture(std::string filePath, TextureMode minFilter, TextureMode magFilter)
+Texture_ID GraphicsModule::LoadTexture(const ResourceData& data, TextureMode minFilter, TextureMode magFilter)
 {
-    Texture_ID Id = m_Renderer.LoadTexture(filePath, minFilter, magFilter);
+    Texture_ID Id = m_Renderer.LoadTexture(data, minFilter, magFilter);
 
-    Texture Result;
-    Result.SetID(Id);
-    Result.LoadedFromFile = true;
-    Result.Path = filePath;
-    Result.Loaded = true;
-
-    return new Texture(Result);
+    return Id;
 }
 
-Texture* GraphicsModule::LoadTextureAsync(std::string filePath)
+Texture* GraphicsModule::LoadTextureAsync(ResourceData* data, FilePath path)
 {
+    // Temp - graphics module shouldn't be dealing with async loading, should be handled by resource module
+
     Texture* newTexture = new Texture();
 
     newTexture->LoadedFromFile = true;
-    newTexture->Path = filePath;
     newTexture->Loaded = false;
 
-    auto future = m_Renderer.LoadTextureAsync(filePath);
+    auto future = m_Renderer.LoadTextureAsync(data);
 
-    std::thread([newTexture, future = std::move(future)]() mutable
+    std::thread([newTexture, future = std::move(future), path]() mutable
         {
             newTexture->SetID(future.get());
+            newTexture->Path = path;
             newTexture->Loaded = true;
         }).detach();
 
@@ -2958,24 +2972,11 @@ void GraphicsModule::DeleteTexture(Texture_ID texID)
     m_Renderer.DeleteTexture(texID);
 }
 
-StaticMesh GraphicsModule::LoadMesh(std::string filePath)
+StaticMesh_ID GraphicsModule::LoadMesh(const ResourceData& data)
 {
-    // todo(Fraser): Switch here on different file types? (If I ever want something that's not .obj)
-    StaticMesh_ID Id = FileLoader::LoadOBJFile(filePath, m_Renderer);
+    StaticMesh_ID Id = FileLoader::LoadOBJFileFromData(data, m_Renderer);
 
-    //auto elements = m_Renderer.MapMeshElements(Id);
-    //auto vertices = m_Renderer.MapMeshVertices(Id);
-
-
-    //m_Renderer.UnmapMeshElements(Id);
-    //m_Renderer.UnmapMeshVertices(Id);
-
-    StaticMesh Result;
-    Result.Id = Id;
-    Result.LoadedFromFile = true;
-    Result.Path = filePath;
-
-    return Result;
+    return Id;
 }
 
 void GraphicsModule::AttachTextureToFBuffer(Texture texture, Framebuffer_ID fBufferID)
@@ -3844,26 +3845,36 @@ void GraphicsModule::InitializeDebugDraw(Framebuffer_ID fBuffer)
     m_DebugFBuffer = fBuffer;
 }
 
-void GraphicsModule::DebugDrawLine(Vec3f a, Vec3f b, Vec3f colour, float thickness)
+void GraphicsModule::DebugDrawLine(Vec3f a, Vec3f b, float duration, Vec3f colour, float thickness)
 {
     assert(m_IsDebugDrawInitialized);
 
-    DebugDrawLineInfo lineInfo;
+    if (duration == 0.0f)
+    {
+        DebugDrawLineInfo lineInfo;
 
-    lineInfo.a = a;
-    lineInfo.b = b;
-    lineInfo.colour = Vec4f(colour.x, colour.y, colour.z, 1.0f);
-    lineInfo.thickness = thickness;
+        lineInfo.a = a;
+        lineInfo.b = b;
+        lineInfo.colour = Vec4f(colour.x, colour.y, colour.z, 1.0f);
+        lineInfo.thickness = thickness;
 
-    m_DebugLineInfos.push_back(lineInfo);
+        m_DebugLineInfos.push_back(lineInfo);
+    }
+    else
+    {
+        float currentTime = Engine::GetElapsedTime();
+
+        TimedDebugDrawLineInfo lineInfo(DebugDrawLineInfo{a, b, Vec4f(colour.x, colour.y, colour.z, 1.0f), thickness}, duration, currentTime);
+        m_TimedDebugLineInfos.push_back(lineInfo);
+    }
 }
 
-void GraphicsModule::DebugDrawLine(LineSegment line, Vec3f colour, float thickness)
+void GraphicsModule::DebugDrawLine(LineSegment line, float duration, Vec3f colour, float thickness)
 {
-    DebugDrawLine(line.a, line.b, colour, thickness);
+    DebugDrawLine(line.a, line.b, duration, colour, thickness);
 }
 
-void GraphicsModule::DebugDrawModelMesh(Model model, Vec3f colour)
+void GraphicsModule::DebugDrawModelMesh(Model model, float duration, Vec3f colour)
 {
     assert(m_IsDebugDrawInitialized);
 
@@ -3873,17 +3884,17 @@ void GraphicsModule::DebugDrawModelMesh(Model model, Vec3f colour)
     std::vector<unsigned int*> indices = m_Renderer.MapMeshElements(model.m_StaticMesh.Id);
     for (int j = 0; j < indices.size(); j += 3)
     {
-        DebugDrawLine(vertices[*indices[j]]->position * modelTransform, vertices[*indices[(size_t)j + 1]]->position * modelTransform, colour);
+        DebugDrawLine(vertices[*indices[j]]->position * modelTransform, vertices[*indices[(size_t)j + 1]]->position * modelTransform, duration, colour);
 
-        DebugDrawLine(vertices[*indices[(size_t)j + 1]]->position * modelTransform, vertices[*indices[(size_t)j + 2]]->position * modelTransform, colour);
+        DebugDrawLine(vertices[*indices[(size_t)j + 1]]->position * modelTransform, vertices[*indices[(size_t)j + 2]]->position * modelTransform, duration, colour);
 
-        DebugDrawLine(vertices[*indices[(size_t)j + 2]]->position * modelTransform, vertices[*indices[j]]->position * modelTransform, colour);
+        DebugDrawLine(vertices[*indices[(size_t)j + 2]]->position * modelTransform, vertices[*indices[j]]->position * modelTransform, duration, colour);
     }
     m_Renderer.UnmapMeshVertices(model.m_StaticMesh.Id);
     m_Renderer.UnmapMeshElements(model.m_StaticMesh.Id);
 }
 
-void GraphicsModule::DebugDrawAABB(AABB box, Vec3f colour, Mat4x4f transform)
+void GraphicsModule::DebugDrawAABB(AABB box, float duration, Vec3f colour, Mat4x4f transform)
 {
     assert(m_IsDebugDrawInitialized);
     Vec3f points[] =
@@ -3904,23 +3915,23 @@ void GraphicsModule::DebugDrawAABB(AABB box, Vec3f colour, Mat4x4f transform)
         points[i] = points[i] * transform;
     }
 
-    DebugDrawLine(points[0], points[1], colour);
-    DebugDrawLine(points[1], points[2], colour);
-    DebugDrawLine(points[2], points[3], colour);
-    DebugDrawLine(points[3], points[0], colour);
+    DebugDrawLine(points[0], points[1], duration, colour);
+    DebugDrawLine(points[1], points[2], duration, colour);
+    DebugDrawLine(points[2], points[3], duration, colour);
+    DebugDrawLine(points[3], points[0], duration, colour);
 
-    DebugDrawLine(points[4], points[5], colour);
-    DebugDrawLine(points[5], points[6], colour);
-    DebugDrawLine(points[6], points[7], colour);
-    DebugDrawLine(points[7], points[4], colour);
+    DebugDrawLine(points[4], points[5], duration, colour);
+    DebugDrawLine(points[5], points[6], duration, colour);
+    DebugDrawLine(points[6], points[7], duration, colour);
+    DebugDrawLine(points[7], points[4], duration, colour);
 
-    DebugDrawLine(points[0], points[4], colour);
-    DebugDrawLine(points[1], points[5], colour);
-    DebugDrawLine(points[2], points[6], colour);
-    DebugDrawLine(points[3], points[7], colour);
+    DebugDrawLine(points[0], points[4], duration, colour);
+    DebugDrawLine(points[1], points[5], duration, colour);
+    DebugDrawLine(points[2], points[6], duration, colour);
+    DebugDrawLine(points[3], points[7], duration, colour);
 }
 
-void GraphicsModule::DebugDrawPoint(Vec3f p, Vec3f colour)
+void GraphicsModule::DebugDrawPoint(Vec3f p, float duration, Vec3f colour)
 {
     assert(m_IsDebugDrawInitialized);
 
@@ -3938,7 +3949,7 @@ void GraphicsModule::DebugDrawPoint(Vec3f p, Vec3f colour)
     //    });
 }
 
-void GraphicsModule::DebugDrawSphere(Vec3f p, float radius /*= 1.0f*/, Vec3f colour /*= Vec3f(1.0f, 1.0f, 1.0f)*/)
+void GraphicsModule::DebugDrawSphere(Vec3f p, float radius /*= 1.0f*/, float duration /*= 0.0f*/, Vec3f colour /*= Vec3f(1.0f, 1.0f, 1.0f)*/)
 {
     Vec3f Top = p + Vec3f(0.0f, 0.0f, 1.0f) * radius;
     Vec3f Bot = p + Vec3f(0.0f, 0.0f, -1.0f) * radius;
@@ -3958,41 +3969,34 @@ void GraphicsModule::DebugDrawSphere(Vec3f p, float radius /*= 1.0f*/, Vec3f col
     {
         if (i == 9)
         {
-            DebugDrawLine(CenterPoints[i], CenterPoints[0], colour);
+            DebugDrawLine(CenterPoints[i], CenterPoints[0], duration, colour);
         }
         else
         {
-            DebugDrawLine(CenterPoints[i], CenterPoints[i + 1], colour);
+            DebugDrawLine(CenterPoints[i], CenterPoints[i + 1], duration, colour);
         }
     }
 
-    //DebugDrawPoint(Top, colour);
-    //DebugDrawPoint(Bot, colour);
-    //DebugDrawPoint(Left, colour);
-    //DebugDrawPoint(Right, colour);
-    //DebugDrawPoint(Back, colour);
-    //DebugDrawPoint(Front, colour);
+    DebugDrawLine(Top, Left, duration, colour);
+    DebugDrawLine(Top, Right, duration, colour);
+    DebugDrawLine(Top, Back, duration, colour);
+    DebugDrawLine(Top, Front, duration, colour);
 
-    DebugDrawLine(Top, Left, colour);
-    DebugDrawLine(Top, Right, colour);
-    DebugDrawLine(Top, Back, colour);
-    DebugDrawLine(Top, Front, colour);
+    DebugDrawLine(Bot, Left, duration, colour);
+    DebugDrawLine(Bot, Right, duration, colour);
+    DebugDrawLine(Bot, Back, duration, colour);
+    DebugDrawLine(Bot, Front, duration, colour);
 
-    DebugDrawLine(Bot, Left, colour);
-    DebugDrawLine(Bot, Right, colour);
-    DebugDrawLine(Bot, Back, colour);
-    DebugDrawLine(Bot, Front, colour);
-
-    DebugDrawLine(Back, Left, colour);
-    DebugDrawLine(Left, Front, colour);
-    DebugDrawLine(Front, Right, colour);
-    DebugDrawLine(Right, Back, colour);
+    DebugDrawLine(Back, Left, duration, colour);
+    DebugDrawLine(Left, Front, duration, colour);
+    DebugDrawLine(Front, Right, duration, colour);
+    DebugDrawLine(Right, Back, duration, colour);
 
 }
 
-void GraphicsModule::DebugDrawArrow(Vec3f a, Vec3f b, Vec3f colour)
+void GraphicsModule::DebugDrawArrow(Vec3f a, Vec3f b, float duration, Vec3f colour)
 {
-    DebugDrawLine(a, b, colour);
+    DebugDrawLine(a, b, duration, colour);
 
     // Draw arrow head as a cone
     Vec3f dir = b - a;
@@ -4010,17 +4014,17 @@ void GraphicsModule::DebugDrawArrow(Vec3f a, Vec3f b, Vec3f colour)
 
     Vec3f forward = Math::cross(right, up);
 
-    float arrowHeadLength = 0.2f * Math::magnitude(dir);
+    float arrowHeadLength = 0.05f * Math::magnitude(dir);
 
     Vec3f arrowHeadBase = b - up * arrowHeadLength;
 
 
-    DebugDrawCone(arrowHeadBase, b, arrowHeadLength * 0.5f, 5, colour);
+    DebugDrawCone(arrowHeadBase, b, arrowHeadLength * 0.5f, 5, duration, colour);
 
 
 }
 
-void GraphicsModule::DebugDrawCylinder(Vec3f base, Vec3f tip, float radius, int numSegments, Vec3f colour)
+void GraphicsModule::DebugDrawCylinder(Vec3f base, Vec3f tip, float radius, int numSegments, float duration, Vec3f colour)
 {
     Vec3f dir = tip - base;
     Vec3f up = Math::normalize(dir);
@@ -4045,19 +4049,19 @@ void GraphicsModule::DebugDrawCylinder(Vec3f base, Vec3f tip, float radius, int 
     for (int i = 0; i < numSegments; ++i)
     {
         int nextIndex = (i + 1) % numSegments;
-        DebugDrawLine(basePoints[i], basePoints[nextIndex], colour);
-        DebugDrawLine(tipPoints[i], tipPoints[nextIndex], colour);
-        DebugDrawLine(basePoints[i], tipPoints[i], colour);
+        DebugDrawLine(basePoints[i], basePoints[nextIndex], duration, colour);
+        DebugDrawLine(tipPoints[i], tipPoints[nextIndex], duration, colour);
+        DebugDrawLine(basePoints[i], tipPoints[i], duration, colour);
     }
 }
 
-void GraphicsModule::DebugDrawFrustum(Vec3f pos, Vec3f forward, Vec3f up, float fov, float aspectRatio, float nearPlane, float farPlane, Vec3f colour)
+void GraphicsModule::DebugDrawFrustum(Vec3f pos, Vec3f forward, Vec3f up, float fov, float aspectRatio, float nearPlane, float farPlane, float duration, Vec3f colour)
 {
 
     
 }
 
-void GraphicsModule::DebugDrawCone(Vec3f base, Vec3f tip, float baseRadius, int numSegments, Vec3f colour)
+void GraphicsModule::DebugDrawCone(Vec3f base, Vec3f tip, float baseRadius, int numSegments, float duration, Vec3f colour)
 {
     Vec3f axis = base - tip;
     float height = Math::magnitude(axis);
@@ -4088,26 +4092,34 @@ void GraphicsModule::DebugDrawCone(Vec3f base, Vec3f tip, float baseRadius, int 
 
         if (i > 0)
         {
-            DebugDrawLine(previousPoint, point, colour);
+            DebugDrawLine(previousPoint, point, duration, colour);
         }
-        DebugDrawLine(tip, point, colour);
+        DebugDrawLine(tip, point, duration, colour);
 
         previousPoint = point;
     }
-
 }
 
-void GraphicsModule::DebugDrawTriangle(Vec3f a, Vec3f b, Vec3f c, Vec4f colour)
+void GraphicsModule::DebugDrawTriangle(Vec3f a, Vec3f b, Vec3f c, float duration, Vec4f colour)
 {
-    DebugDrawTriangleInfo triInfo;
-    triInfo.a = a;
-    triInfo.b = b;
-    triInfo.c = c;
-    triInfo.colour = colour;
-    m_DebugTriangleInfos.push_back(triInfo);
+    if (duration == 0.0f)
+    {
+        DebugDrawTriangleInfo triInfo;
+        triInfo.a = a;
+        triInfo.b = b;
+        triInfo.c = c;
+        triInfo.colour = colour;
+        m_DebugTriangleInfos.push_back(triInfo);
+    }
+    else
+    {
+        float currentTime = Engine::GetElapsedTime();
+        TimedDebugDrawTriangleInfo triInfo(DebugDrawTriangleInfo{a, b, c, colour}, duration, currentTime);
+        m_TimedDebugTriangleInfos.push_back(triInfo);
+    }
 }
 
-void GraphicsModule::DebugDrawPlane(Vec3f pointOnPlane, Vec3f planeNormal, float planeSize, Vec3f colour)
+void GraphicsModule::DebugDrawPlane(Vec3f pointOnPlane, Vec3f planeNormal, float planeSize, float duration, Vec3f colour)
 {
     Vec3f planeRight = Math::cross(planeNormal, Vec3f(0.0f, 0.0f, 1.0f));
     if (planeRight.IsNearlyZero())
@@ -4120,17 +4132,17 @@ void GraphicsModule::DebugDrawPlane(Vec3f pointOnPlane, Vec3f planeNormal, float
     Vec3f corner2 = pointOnPlane - (planeRight * planeSize) + (planeUp * planeSize);
     Vec3f corner3 = pointOnPlane - (planeRight * planeSize) - (planeUp * planeSize);
     Vec3f corner4 = pointOnPlane + (planeRight * planeSize) - (planeUp * planeSize);
-    DebugDrawLine(corner1, corner2, colour);
-    DebugDrawLine(corner2, corner3, colour);
-    DebugDrawLine(corner3, corner4, colour);
-    DebugDrawLine(corner4, corner1, colour);
+    DebugDrawLine(corner1, corner2, duration, colour);
+    DebugDrawLine(corner2, corner3, duration, colour);
+    DebugDrawLine(corner3, corner4, duration, colour);
+    DebugDrawLine(corner4, corner1, duration, colour);
 
-    DebugDrawArrow(pointOnPlane, pointOnPlane + planeNormal * planeSize, colour);
+    DebugDrawArrow(pointOnPlane, pointOnPlane + planeNormal * planeSize, duration, colour);
 }
 
-void GraphicsModule::DebugDrawPlane(Plane plane, float planeSize, Vec3f colour)
+void GraphicsModule::DebugDrawPlane(Plane plane, float planeSize, float duration, Vec3f colour)
 {
-    DebugDrawPlane(plane.center, plane.normal, planeSize, colour);
+    DebugDrawPlane(plane.center, plane.normal, planeSize, duration, colour);
 }
 
 Vec2i GraphicsModule::GetViewportSize()
@@ -4146,6 +4158,21 @@ void GraphicsModule::SetRenderMode(RenderMode mode)
 void GraphicsModule::DrawDebugDrawMesh(Camera cam)
 {
     m_Renderer.ClearMesh(m_DebugDrawMesh);
+    
+    for (auto it = m_TimedDebugLineInfos.begin(); it != m_TimedDebugLineInfos.end();)
+    {
+        float currentTime = Engine::GetElapsedTime();
+        if (currentTime - it->startTime >= it->duration)
+        {
+            it = m_TimedDebugLineInfos.erase(it);
+        }
+        else
+        {
+            m_DebugLineInfos.push_back(it->info);
+            ++it;
+        }
+    }
+    
     if (m_DebugLineInfos.size() > 0)
     {
         // Create mesh data for all lines in m_DebugLineMap, with each line being a quad with thickness
@@ -4203,6 +4230,24 @@ void GraphicsModule::DrawDebugDrawMesh(Camera cam)
     }
 
     m_Renderer.ClearMesh(m_DebugDrawMesh);
+    
+    if (m_TimedDebugTriangleInfos.size() > 0)
+    {
+        for (auto it = m_TimedDebugTriangleInfos.begin(); it != m_TimedDebugTriangleInfos.end();)
+        {
+            float currentTime = Engine::GetElapsedTime();
+            if (currentTime - it->startTime >= it->duration)
+            {
+                it = m_TimedDebugTriangleInfos.erase(it);
+            }
+            else
+            {
+                m_DebugTriangleInfos.push_back(it->info);
+                ++it;
+            }
+        }
+    }
+
     if (m_DebugTriangleInfos.size() > 0)
     {
         std::vector<float> vertices;
@@ -4279,9 +4324,4 @@ MeshData GraphicsModule::GetVertexDataFor3DQuad()
 void GraphicsModule::Resize(Vec2i newSize)
 {
     m_Renderer.ResetToScreenBuffer();
-}
-
-Texture_ID GraphicsModule::GetLightTexture()
-{
-    return m_LightTexture;
 }

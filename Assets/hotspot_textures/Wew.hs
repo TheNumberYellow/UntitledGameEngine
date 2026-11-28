@@ -63,11 +63,11 @@
         }
     ],
     "Material": [
-        "C:/Users/Fraser/source/repos/TheNumberYellow/UntitledGameEngine/Assets/textures/Iberian_Blue_Ceramic_Tiles.png",
-        "C:/Users/Fraser/source/repos/TheNumberYellow/UntitledGameEngine/Assets/textures/Iberian_Blue_Ceramic_Tiles.norm.png",
-        "C:/Users/Fraser/source/repos/TheNumberYellow/UntitledGameEngine/Assets/textures/Iberian_Blue_Ceramic_Tiles.rough.png",
-        "C:/Users/Fraser/source/repos/TheNumberYellow/UntitledGameEngine/Assets/textures/default_metallic.png",
-        "C:/Users/Fraser/source/repos/TheNumberYellow/UntitledGameEngine/Assets/textures/default_ao.png"
+        "Assets/textures/Iberian_Blue_Ceramic_Tiles.png",
+        "Assets/textures/Iberian_Blue_Ceramic_Tiles.norm.png",
+        "Assets/textures/Iberian_Blue_Ceramic_Tiles.rough.png",
+        "Assets/textures/default_metallic.png",
+        "Assets/textures/default_ao.png"
     ],
-    "TexturePath": "C:/Users/Fraser/source/repos/TheNumberYellow/UntitledGameEngine/Assets/textures/Iberian_Blue_Ceramic_Tiles.png"
+    "TexturePath": "Assets/textures/Iberian_Blue_Ceramic_Tiles.png"
 }

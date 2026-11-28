@@ -22,13 +22,13 @@ void SelectedSpotLight::Draw()
 
     AABB LightAABB = AABB(SpotLightPtr->position - Vec3f(0.35f, 0.35f, 0.35f), SpotLightPtr->position + Vec3f(0.35f, 0.35f, 0.35f));
 
-    Graphics->DebugDrawAABB(LightAABB, c_SelectedBoxColour);
+    Graphics->DebugDrawAABB(LightAABB, 0.0f, c_SelectedBoxColour);
 
     float outerBaseRadius = SpotLightPtr->range * tanf(Deg2Rad(SpotLightPtr->outerAngle));
     float innerBaseRadius = SpotLightPtr->range * tanf(Deg2Rad(SpotLightPtr->innerAngle));
 
-    Graphics->DebugDrawCone(SpotLightPtr->position + (SpotLightPtr->direction * SpotLightPtr->range), SpotLightPtr->position, outerBaseRadius, 16, 0.5f * SpotLightPtr->colour);
-    Graphics->DebugDrawCone(SpotLightPtr->position + (SpotLightPtr->direction * SpotLightPtr->range), SpotLightPtr->position, innerBaseRadius, 16, SpotLightPtr->colour);
+    Graphics->DebugDrawCone(SpotLightPtr->position + (SpotLightPtr->direction * SpotLightPtr->range), SpotLightPtr->position, outerBaseRadius, 16, 0.0f, 0.5f * SpotLightPtr->colour);
+    Graphics->DebugDrawCone(SpotLightPtr->position + (SpotLightPtr->direction * SpotLightPtr->range), SpotLightPtr->position, innerBaseRadius, 16, 0.0f, SpotLightPtr->colour);
 
 }
 

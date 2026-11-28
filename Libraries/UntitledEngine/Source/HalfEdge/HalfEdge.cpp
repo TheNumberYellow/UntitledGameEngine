@@ -393,13 +393,13 @@ void he::DebugDrawSelectedHalfEdgeMeshFace(HalfEdgeMesh& mesh, Face* face, Vec3f
     // Draw the face as a triangle fan
     for (size_t i = 1; i < faceVerts.size() - 1; ++i)
     {
-        Graphics->DebugDrawTriangle(faceVerts[0], faceVerts[i], faceVerts[i + 1], Vec4f(colour, 0.65f));
+        Graphics->DebugDrawTriangle(faceVerts[0], faceVerts[i], faceVerts[i + 1], 0.0f, Vec4f(colour, 0.65f));
     }
     // Draw the edges of the face
     for (size_t i = 0; i < faceVerts.size(); ++i)
     {
         size_t nextIndex = (i + 1) % faceVerts.size();
-        Graphics->DebugDrawLine(faceVerts[i], faceVerts[nextIndex], colour);
+        Graphics->DebugDrawLine(faceVerts[i], faceVerts[nextIndex], 0.0f, colour);
     }
 
 }
@@ -409,13 +409,13 @@ void he::DebugDrawSelectedHalfEdgeMeshEdge(HalfEdgeMesh& mesh, HalfEdge* edge, V
     GraphicsModule* Graphics = GraphicsModule::Get();
     Vec3f startVert = edge->vert->vec;
     Vec3f endVert = edge->next->vert->vec;
-    Graphics->DebugDrawLine(startVert, endVert, colour);
+    Graphics->DebugDrawLine(startVert, endVert, 0.0f, colour);
 }
 
 void he::DebugDrawSelectedHalfEdgeMeshVertex(HalfEdgeMesh& mesh, he::Vertex* vert, Vec3f colour)
 {
     GraphicsModule* Graphics = GraphicsModule::Get();
-    Graphics->DebugDrawSphere(vert->vec, 0.15f, colour);
+    Graphics->DebugDrawSphere(vert->vec, 0.15f, 0.0f, colour);
 }
 
 void he::Face::ApplyHotspotTexture(HotspotTexture& inHotspotTexture)
@@ -665,6 +665,18 @@ void he::SelectedHalfEdgeMesh::Draw()
         he::DebugDrawSelectedHalfEdgeMeshFace(*m_HalfEdgeMesh, face, MakeColour(100, 255, 255));
     }
 
+    if (InputModule::Get()->GetKeyState(Key::E).pressed)
+    {
+        // Draw all half-edges as arrows
+        for (he::HalfEdge* halfEdge : m_HalfEdgeMesh->m_HalfEdges)
+        {
+            // Make random colour so that each half-edge is a different colour but consistent across frames
+            Colour edgeColour = MakeColour((0 + (reinterpret_cast<uintptr_t>(halfEdge) * 167834169070)) % 255, (0 + (reinterpret_cast<uintptr_t>(halfEdge) * 78056439)) % 255, (255 + (reinterpret_cast<uintptr_t>(halfEdge) * 22391)) % 255);
+
+            GraphicsModule::Get()->DebugDrawArrow(halfEdge->vert->vec, halfEdge->next->vert->vec, 0.0f, edgeColour);
+            GraphicsModule::Get()->DebugDrawSphere(halfEdge->vert->vec, 0.05f, 0.0f, edgeColour);
+        }
+    }
 }
 
 void he::SelectedHalfEdgeMesh::Update()
@@ -778,7 +790,7 @@ void he::SelectedHalfEdgeVertex::Draw()
 {
     GraphicsModule* graphics = GraphicsModule::Get();
 
-    graphics->DebugDrawSphere(m_Transform.GetPosition(), 0.15f, MakeColour(125, 125, 255));
+    graphics->DebugDrawSphere(m_Transform.GetPosition(), 0.15f, 0.0f, MakeColour(125, 125, 255));
 
 }
 
@@ -806,16 +818,6 @@ void he::SelectedHalfEdgeVertex::Update()
             m_VertPtr = m_VertPtr->halfEdge->twin->vert;
             m_Transform.SetPosition(m_VertPtr->vec);
 
-            m_Dirty = true;
-        }
-    }
-
-    // Test edge split
-    if (InputModule::Get()->GetKeyState(Key::E).justPressed)
-    {
-        if (m_VertPtr->halfEdge)
-        {
-            m_HalfEdgeMesh->SplitEdge(m_VertPtr->halfEdge);
             m_Dirty = true;
         }
     }
@@ -868,43 +870,7 @@ he::SelectedHalfEdgeFace::SelectedHalfEdgeFace(HalfEdgeMesh* inMeshPtr, he::Face
     m_HalfEdgeMesh = inMeshPtr;
     m_FacePtr = inFacePtr;
 
-    // Iterate through verts to get face pos
-    Vec3f averagePos = Vec3f(0.0f);
-    int numVertsInFace = 0;
-
-    he::Face* face = m_FacePtr;
-    he::HalfEdge* firstHalfEdge = face->halfEdge;
-
-    he::HalfEdge* currentHalfEdge = firstHalfEdge;
-    do
-    {
-        he::Vertex* vert = currentHalfEdge->vert;
-
-        averagePos  += vert->vec;
-        numVertsInFace++;
-
-        currentHalfEdge = currentHalfEdge->next;
-
-    } while (currentHalfEdge != firstHalfEdge);
-
-    averagePos /= numVertsInFace;
-
-    m_Transform.SetPosition(averagePos);
-
-    // Iterate through verts to get offset transforms
-    currentHalfEdge = firstHalfEdge;
-    do 
-    {
-        he::Vertex* vert = currentHalfEdge->vert;
-        Vec3f vertPos = vert->vec;
-
-        Vec3f offset = vertPos - averagePos;
-
-        m_VertTransOffsets.push_back(Math::GenerateTransformMatrix(offset));
-        currentHalfEdge = currentHalfEdge->next;
-
-    } while (currentHalfEdge != firstHalfEdge);
-
+    RecalculateVertOffsetMatrices();
 }
 
 void he::SelectedHalfEdgeFace::Draw()
@@ -929,9 +895,9 @@ void he::SelectedHalfEdgeFace::Draw()
         rectCorners[3] = m_FacePtr->m_bestRectStartPos + (m_FacePtr->m_bestRectUp * m_FacePtr->m_bestRectSize.y);
         for (int i = 0; i < 4; i++)
         {
-            graphics->DebugDrawLine(rectCorners[i], rectCorners[(i + 1) % 4], MakeColour(255, 0, 255));
+            graphics->DebugDrawLine(rectCorners[i], rectCorners[(i + 1) % 4], 0.0f, MakeColour(255, 0, 255));
         }
-        graphics->DebugDrawArrow(m_FacePtr->m_bestRectStartPos, m_FacePtr->m_bestRectStartPos + m_FacePtr->m_bestRectUp, MakeColour(255, 255, 0));
+        graphics->DebugDrawArrow(m_FacePtr->m_bestRectStartPos, m_FacePtr->m_bestRectStartPos + m_FacePtr->m_bestRectUp, 0.0f, MakeColour(255, 255, 0));
     }
 }
 
@@ -990,13 +956,18 @@ void he::SelectedHalfEdgeFace::Update()
             for (size_t i = 0; i < poly.Vertices.size(); ++i)
             {
                 size_t nextIndex = (i + 1) % poly.Vertices.size();
-                GraphicsModule::Get()->DebugDrawLine(poly.Vertices[i], poly.Vertices[nextIndex], MakeColour(255, 255, 0));
+                GraphicsModule::Get()->DebugDrawLine(poly.Vertices[i], poly.Vertices[nextIndex], 0.0f, MakeColour(255, 255, 0));
             }
         }
     }
     else
     {
         tempShowingFlattenedAttachedFaces = false;
+    }
+
+    if (Input->GetKeyState(Key::R).justPressed)
+    {
+        SubdivideFace();
     }
 
 }
@@ -1071,6 +1042,36 @@ void he::SelectedHalfEdgeFace::ApplyHotspotTexture(HotspotTexture& inHotspotText
     }
 }
 
+void he::SelectedHalfEdgeFace::SubdivideFace()
+{
+    Vec3f centerPoint(0.0f, 0.0f, 0.0f);
+
+    he::HalfEdge* startEdge = m_FacePtr->halfEdge;
+    he::HalfEdge* currentEdge = startEdge;
+
+    std::vector<he::HalfEdge*> faceEdges;
+
+    do
+    {
+        centerPoint += currentEdge->vert->vec;
+        currentEdge = currentEdge->next;
+        faceEdges.push_back(currentEdge);
+    } while (currentEdge != startEdge);
+
+    centerPoint /= faceEdges.size();
+
+    //he::Vertex* centerVertex = new he::Vertex(centerPoint);
+    //m_HalfEdgeMesh->m_Verts.push_back(centerVertex);
+
+    // Refine each edge
+    for (he::HalfEdge* edge : faceEdges)
+    {
+        m_HalfEdgeMesh->RefineEdge(edge);
+    }
+
+    RecalculateVertOffsetMatrices();
+}
+
 bool he::SelectedHalfEdgeFace::IsEqual(const ISelectedObject& other) const
 {
     const SelectedHalfEdgeFace& otherSelection = static_cast<const SelectedHalfEdgeFace&>(other);
@@ -1079,37 +1080,61 @@ bool he::SelectedHalfEdgeFace::IsEqual(const ISelectedObject& other) const
         && otherSelection.m_FacePtr == m_FacePtr;
 }
 
+void he::SelectedHalfEdgeFace::RecalculateVertOffsetMatrices()
+{
+    // Iterate through verts to get face pos
+    Vec3f averagePos = Vec3f(0.0f);
+    int numVertsInFace = 0;
+
+    he::Face* face = m_FacePtr;
+    he::HalfEdge* firstHalfEdge = face->halfEdge;
+
+    he::HalfEdge* currentHalfEdge = firstHalfEdge;
+    do
+    {
+        he::Vertex* vert = currentHalfEdge->vert;
+
+        averagePos += vert->vec;
+        numVertsInFace++;
+
+        currentHalfEdge = currentHalfEdge->next;
+
+    } while (currentHalfEdge != firstHalfEdge);
+
+    averagePos /= numVertsInFace;
+
+    m_Transform.SetPosition(averagePos);
+
+    m_VertTransOffsets.clear();
+
+    // Iterate through verts to get offset transforms
+    currentHalfEdge = firstHalfEdge;
+    do
+    {
+        he::Vertex* vert = currentHalfEdge->vert;
+        Vec3f vertPos = vert->vec;
+
+        Vec3f offset = vertPos - averagePos;
+
+        m_VertTransOffsets.push_back(Math::GenerateTransformMatrix(offset));
+        currentHalfEdge = currentHalfEdge->next;
+
+    } while (currentHalfEdge != firstHalfEdge);
+
+}
+
 he::SelectedHalfEdgeEdge::SelectedHalfEdgeEdge(HalfEdgeMesh* inMeshPtr, he::HalfEdge* inEdgePtr)
     : m_HalfEdgeMesh(inMeshPtr)
     , m_EdgePtr(inEdgePtr)
 {
-
-    // Get edge pos
-    Vec3f edgePos = Vec3f(0.0f);
-    
-
-    edgePos += inEdgePtr->vert->vec;
-    edgePos += inEdgePtr->next->vert->vec;
-
-    edgePos /= 2;
-
-    m_Transform.SetPosition(edgePos);
-
-    // Get edge vert offset transforms
-
-    Vec3f offsetA = inEdgePtr->vert->vec - edgePos;
-    Vec3f offsetB = inEdgePtr->next->vert->vec - edgePos;
-
-    edgeOffsetA = Math::GenerateTransformMatrix(offsetA);
-    edgeOffsetB = Math::GenerateTransformMatrix(offsetB);
-
+    RecalculateEdgeOffsetMatrices();
 }
 
 void he::SelectedHalfEdgeEdge::Draw()
 {
     GraphicsModule* graphics = GraphicsModule::Get();
 
-    graphics->DebugDrawLine(m_EdgePtr->vert->vec, m_EdgePtr->next->vert->vec, MakeColour(100, 255, 255), 0.08f);
+    graphics->DebugDrawLine(m_EdgePtr->vert->vec, m_EdgePtr->next->vert->vec, 0.0f, MakeColour(100, 255, 255), 0.08f);
 
 }
 
@@ -1121,9 +1146,10 @@ void he::SelectedHalfEdgeEdge::Update()
     m_EdgePtr->next->vert->vec = Vec3f(0.0f, 0.0f, 0.0f) * (m_Transform.GetTransformMatrix() * edgeOffsetB);
 
     InputModule* Input = InputModule::Get();
-    if (Input->GetKeyState(Key::E).justPressed)
+    if (Input->GetKeyState(Key::R).justPressed)
     {
-        m_HalfEdgeMesh->SplitEdge(m_EdgePtr);
+        m_HalfEdgeMesh->RefineEdge(m_EdgePtr);
+        RecalculateEdgeOffsetMatrices();
     }
 }
 
@@ -1161,6 +1187,25 @@ bool he::SelectedHalfEdgeEdge::IsEqual(const ISelectedObject& other) const
         && otherSelection.m_EdgePtr == m_EdgePtr;
 }
 
+void he::SelectedHalfEdgeEdge::RecalculateEdgeOffsetMatrices()
+{
+    // Get edge pos
+    Vec3f edgePos = Vec3f(0.0f);
+
+    edgePos += m_EdgePtr->vert->vec;
+    edgePos += m_EdgePtr->next->vert->vec;
+
+    edgePos /= 2;
+
+    m_Transform.SetPosition(edgePos);
+
+    // Get edge vert offset transforms
+    Vec3f offsetA = m_EdgePtr->vert->vec - edgePos;
+    Vec3f offsetB = m_EdgePtr->next->vert->vec - edgePos;
+
+    edgeOffsetA = Math::GenerateTransformMatrix(offsetA);
+    edgeOffsetB = Math::GenerateTransformMatrix(offsetB);
+}
 
 void he::HalfEdgeMesh::MakeQuad()
 {
@@ -1441,16 +1486,6 @@ void he::HalfEdgeMesh::MakeCylinder(Vec3f baseCenter, float radius, float height
     }
 }
 
-void he::HalfEdgeMesh::SubDivide()
-{
-
-}
-
-void he::HalfEdgeMesh::SubDivideFace(Face* inFace)
-{
-
-}
-
 void he::HalfEdgeMesh::DeleteFace(Face* inFace)
 {
     // Get all adjacent edges
@@ -1614,35 +1649,40 @@ void he::HalfEdgeMesh::ExtrudeFace(he::Face* inFace)
     
 }
 
-void he::HalfEdgeMesh::SplitEdge(HalfEdge* inEdge)
+void he::HalfEdgeMesh::RefineEdge(HalfEdge* inEdge)
 {
-    // Create new vertex at midpoint of edge
-    Vec3f midPoint = (inEdge->vert->vec + inEdge->next->vert->vec) / 2.0f;
-    he::Vertex* newVertex = new he::Vertex(midPoint);
-    m_Verts.push_back(newVertex);
-    // Create new half edge for the split edge
-    he::HalfEdge* newHalfEdge = new he::HalfEdge();
-    m_HalfEdges.push_back(newHalfEdge);
-    // Update the original half edge to point to the new vertex
-    newHalfEdge->vert = inEdge->next->vert;
-    inEdge->next->vert = newVertex;
-    // Update the next pointers to include the new half edge
+    Vec3f startPos = inEdge->vert->vec;
+    Vec3f endPos = inEdge->next->vert->vec;
+
+    Vec3f midPos = (startPos + endPos) / 2.0f;
+
+    HalfEdge* twinEdge = inEdge->twin;
+
+    Vertex* newVertex = new Vertex(midPos);
+
+    HalfEdge* newHalfEdge = new HalfEdge();
+    newHalfEdge->vert = newVertex;
+    newHalfEdge->face = inEdge->face;
     newHalfEdge->next = inEdge->next;
+    newHalfEdge->twin = twinEdge;
+    
+    HalfEdge* newTwinHalfEdge = new HalfEdge();
+    newTwinHalfEdge->vert = newVertex;
+    newTwinHalfEdge->face = twinEdge->face;
+    newTwinHalfEdge->next = twinEdge->next;
+    newTwinHalfEdge->twin = inEdge;
+
     inEdge->next = newHalfEdge;
-    // Update the twin relationship if applicable
-    if (inEdge->twin)
-    {
-        he::HalfEdge* twinHalfEdge = inEdge->twin;
-        he::HalfEdge* newTwinHalfEdge = new he::HalfEdge();
-        m_HalfEdges.push_back(newTwinHalfEdge);
-        newTwinHalfEdge->vert = twinHalfEdge->next->vert;
-        twinHalfEdge->next->vert = newVertex;
-        newTwinHalfEdge->next = twinHalfEdge->next;
-        twinHalfEdge->next = newTwinHalfEdge;
-        // Set up twin relationships
-        newHalfEdge->twin = newTwinHalfEdge;
-        newTwinHalfEdge->twin = newHalfEdge;
-    }
+    twinEdge->next = newTwinHalfEdge;
+
+    inEdge->twin = newTwinHalfEdge;
+    twinEdge->twin = newHalfEdge;
+
+    newVertex->halfEdge = newHalfEdge;
+
+    m_Verts.push_back(newVertex);
+    m_HalfEdges.push_back(newHalfEdge);
+    m_HalfEdges.push_back(newTwinHalfEdge);
 }
 
 bool he::HalfEdgeMesh::Slice(
@@ -1784,11 +1824,11 @@ void he::HalfEdgeMesh::SliceFaces(Plane inPlane)
         
         for (he::Vertex* vert : frontVerts)
         {
-            graphics->DebugDrawSphere(vert->vec, 0.2f, MakeColour(0, 255, 0));
+            graphics->DebugDrawSphere(vert->vec, 0.2f, 0.0f, MakeColour(0, 255, 0));
         }
         for (he::Vertex* vert : backVerts)
         {
-            graphics->DebugDrawSphere(vert->vec, 0.2f, MakeColour(255, 0, 0));
+            graphics->DebugDrawSphere(vert->vec, 0.2f, 0.0f, MakeColour(255, 0, 0));
         }
 
         // If all verts are on the same side of the plane, no need to slice
@@ -1861,7 +1901,7 @@ void he::HalfEdgeMesh::EditorDraw()
             edgeColour = MakeColour(255, 0, 200);
         }
 
-        graphics->DebugDrawLine(pointA, pointB, edgeColour);
+        graphics->DebugDrawLine(pointA, pointB, 0.0f, edgeColour);
     }
 }
 

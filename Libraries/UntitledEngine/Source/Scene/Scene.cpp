@@ -3,6 +3,7 @@
 #include "Behaviour/Behaviour.h"
 #include "Graphics/HotspotTexture.h"
 #include "HalfEdge/HalfEdge.h"
+#include "Resource/ResourceModule.h"
 
 #include <iostream>
 #include <fstream>
@@ -11,7 +12,7 @@
 #include <numbers>
 #include <set>
 #include <filesystem>
-
+#include <spanstream>
 
 const std::string Separator = " ";
 
@@ -44,7 +45,7 @@ Scene::Scene()
     }
 
 #ifdef USE_EDITOR
-    AssetRegistry* Registry = AssetRegistry::Get();
+    ResourceModule* Registry = ResourceModule::Get();
 
     if (!LightBillboardTexture)
     {
@@ -416,6 +417,42 @@ Model* Scene::MenuListEntities(UIModule& ui, Font& font)
     return result;
 }
 
+std::vector<FilePath> Scene::GetAllResourcePaths()
+{
+    std::set<FilePath> ResourcePaths;
+    for (auto& it : m_Models)
+    {
+        if (it->m_StaticMesh.LoadedFromFile)
+        {
+            ResourcePaths.insert(it->m_StaticMesh.Path);
+        }
+        ResourcePaths.insert(it->m_Material.m_Albedo->Path);
+        ResourcePaths.insert(it->m_Material.m_Normal->Path);
+        ResourcePaths.insert(it->m_Material.m_Roughness->Path);
+        ResourcePaths.insert(it->m_Material.m_Metallic->Path);
+        ResourcePaths.insert(it->m_Material.m_AO->Path);
+    }
+    for (auto& it : m_HEMeshes)
+    {
+        for (auto& face : it->m_Faces)
+        {
+            ResourcePaths.insert(face->material.m_Albedo->Path);
+            ResourcePaths.insert(face->material.m_Normal->Path);
+            ResourcePaths.insert(face->material.m_Roughness->Path);
+            ResourcePaths.insert(face->material.m_Metallic->Path);
+            ResourcePaths.insert(face->material.m_AO->Path);
+        
+            if (face->appliedHotspotTexture)
+            {
+                ResourcePaths.insert(face->appliedHotspotTexture->m_Path);
+            }
+        }
+    }
+
+
+    return std::vector<FilePath>(ResourcePaths.begin(), ResourcePaths.end());
+}
+
 void Scene::DrawSceneHierarchyPanel()
 {
 
@@ -623,13 +660,16 @@ void Scene::Save(std::string FileName)
 
 void Scene::Load(std::string FileName)
 {
-    std::ifstream File(FileName);
+    ResourceData sceneData = ResourceModule::Get()->LoadFile(FileName);
 
-    if (!File.is_open())
+    if (sceneData.IsEmpty())
     {
-        Engine::Alert("Failed to open level " + FileName + ". Error code: " + strerror(errno));
+        Engine::Alert("Failed to load level " + FileName);
         return;
     }
+    std::span<const char> dataSpan(reinterpret_cast<const char*>(sceneData.GetData()), sceneData.GetSize());
+
+    std::ispanstream File(dataSpan);
 
     Clear();
 
@@ -643,8 +683,6 @@ void Scene::Load(std::string FileName)
     File.seekg(0, std::ios::beg);
 
     json SceneJson = json::parse(File);
-
-    File.close();
 
     std::vector<Material> MaterialVec;
     std::vector<StaticMesh> StaticMeshVec;
@@ -773,7 +811,6 @@ void Scene::CopyInternal(const Scene& other)
 
     for (auto it : other.m_Models)
     {
-        
         std::shared_ptr<Model> newModel = CreateObject<Model>(it->m_StaticMesh, it->m_Material);
 
         newModel->m_Name = it->m_Name;
@@ -1223,12 +1260,11 @@ Material Scene::LoadMaterial(json& JsonObject)
     if (metalPath.find("Assets") == std::string::npos) metalPath = "Assets/" + metalPath;
     if (aoPath.find("Assets") == std::string::npos) aoPath = "Assets/" + aoPath;
 
-    Texture* Albedo = AssetRegistry::Get()->LoadTexture(albedoPath);
-    Texture* Normal = AssetRegistry::Get()->LoadTexture(normalPath);
-    Texture* Roughness = AssetRegistry::Get()->LoadTexture(roughPath);
-    Texture* Metallic = AssetRegistry::Get()->LoadTexture(metalPath);
-    Texture* AO = AssetRegistry::Get()->LoadTexture(aoPath);
-
+    Texture* Albedo = ResourceModule::Get()->LoadTexture(albedoPath);
+    Texture* Normal = ResourceModule::Get()->LoadTexture(normalPath);
+    Texture* Roughness = ResourceModule::Get()->LoadTexture(roughPath);
+    Texture* Metallic = ResourceModule::Get()->LoadTexture(metalPath);
+    Texture* AO = ResourceModule::Get()->LoadTexture(aoPath);
     return Material(Albedo, Normal, Roughness, Metallic, AO);
 }
 
@@ -1238,7 +1274,7 @@ StaticMesh Scene::LoadStaticMesh(json& JsonObject)
 
     if (path.find("Assets") == std::string::npos) path = "Assets/" + path;
 
-    return *AssetRegistry::Get()->LoadStaticMesh(path);
+    return *ResourceModule::Get()->LoadStaticMesh(path);
 }
 
 std::shared_ptr<PointLight> Scene::LoadPointLight(json& JsonObject)
@@ -1402,9 +1438,7 @@ std::shared_ptr<he::HalfEdgeMesh> Scene::LoadHEMesh(json& JsonObject, std::vecto
         {
             std::string HotspotPath = FaceJson["HotspotTex"];
             if (HotspotPath.find("Assets") == std::string::npos) HotspotPath = "Assets/" + HotspotPath;
-            newFace->appliedHotspotTexture = AssetRegistry::Get()->LoadHotspotTexture(HotspotPath);
-        
-            //newFace->ApplyHotspotTexture(*newFace->appliedHotspotTexture);
+            newFace->appliedHotspotTexture = ResourceModule::Get()->LoadHotspotTexture(HotspotPath);
         }
         else
         {

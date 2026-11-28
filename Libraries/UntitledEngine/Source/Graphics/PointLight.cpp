@@ -18,11 +18,11 @@ void SelectedPointLight::Draw()
 
     AABB LightAABB = AABB(PointLightPtr->position - Vec3f(0.35f, 0.35f, 0.35f), PointLightPtr->position + Vec3f(0.35f, 0.35f, 0.35f));
 
-    Graphics->DebugDrawAABB(LightAABB, c_SelectedBoxColour);
+    Graphics->DebugDrawAABB(LightAABB, 0.0f, c_SelectedBoxColour);
 
     float lightRange = PointLightPtr->radius;
 
-    Graphics->DebugDrawSphere(PointLightPtr->position, lightRange, PointLightPtr->colour);
+    Graphics->DebugDrawSphere(PointLightPtr->position, lightRange, 0.0f, PointLightPtr->colour);
 
 }
 

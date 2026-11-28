@@ -5,6 +5,8 @@
 
 #include <algorithm>
 
+#include <Resource/ResourceModule.h>
+
 TextModule* TextModule::s_Instance = nullptr;
 
 TextModule::TextModule(Renderer& renderer)
@@ -71,9 +73,16 @@ TextModule::~TextModule()
 
 Font TextModule::LoadFont(std::string filePath, int pixelSize)
 {
+    // TODO: Handle text lifetime with ResourceModule
+
+    ResourceData fontData = ResourceModule::Get()->LoadFile(filePath);
+
+    //ResourceModule::Get()->AddToEngineRequiredAssets(filePath);
+
     FT_Face newFace;
 
-    FT_Error error = FT_New_Face(m_Library, filePath.c_str(), 0, &newFace);
+    FT_Error error = FT_New_Memory_Face(m_Library, fontData.GetData(), fontData.GetSize(), 0, &newFace);
+
 
     if (error)
     {

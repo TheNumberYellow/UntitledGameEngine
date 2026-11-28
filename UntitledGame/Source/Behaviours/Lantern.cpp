@@ -32,5 +32,5 @@ inline void Lantern::DrawInspectorPanel()
     UI->FloatSlider("Offset Z", Vec2f(400.0f, 20.0f), lightOffset.z, -5.0f, 5.0f);
 
     GraphicsModule* Graphics = GraphicsModule::Get();
-    Graphics->DebugDrawPoint(m_Model->GetTransform().GetPosition() + lightOffset, Vec3f(1.0f, 0.5f, 0.0f));
+    Graphics->DebugDrawPoint(m_Model->GetTransform().GetPosition() + lightOffset, 0.0f, Vec3f(1.0f, 0.5f, 0.0f));
 }
