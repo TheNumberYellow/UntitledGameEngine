@@ -1,6 +1,8 @@
 #include "Ghost.h"
 
 #include "TopDownPlayer.h"
+#include "Scene/Scene.h"
+
 
 REGISTER_BEHAVIOUR(Ghost);
 
@@ -21,7 +23,7 @@ void Ghost::Update(Scene* Scene, double DeltaTime)
 
         if (Math::magnitude(InputDir2D) < 0.25f)
         {
-            TopDownPlayer* PlayerBehaviour = static_cast<TopDownPlayer*>(BehaviourRegistry::Get()->GetBehaviourAttachedToEntity(Target));
+            TopDownPlayer* PlayerBehaviour = static_cast<TopDownPlayer*>(Scene->GetBehaviourAttachedToSceneObject(Target));
             if (PlayerBehaviour)
             {
                 PlayerBehaviour->Hurt();

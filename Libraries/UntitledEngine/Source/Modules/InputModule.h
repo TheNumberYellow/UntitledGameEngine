@@ -215,7 +215,7 @@ public:
     void UpdateMousePos(Vec2i newPos);
     void UpdateMouseWheel(int delta);
 
-    void SetMouseLocked(bool locked);
+    void SetMouseLocked(bool locked, bool useWindowCenter = false);
 
     GamepadState& GetGamepadState(int controllerIndex = 0);
 
@@ -253,7 +253,7 @@ public:
 
 	void ClearDeltaMousePos();
 
-	void SetMouseLocked(bool locked);
+	void SetMouseLocked(bool locked, bool useWindowCenter = false);
 
 	GamepadState& GetGamepadState(int controllerIndex = 0);
 

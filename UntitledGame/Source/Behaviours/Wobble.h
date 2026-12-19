@@ -14,6 +14,7 @@ public:
     virtual void Update(Scene* Scene, double DeltaTime);
 
 private:
+    Model* m_Model = nullptr;
 
     bool WobblingLeft = true;
 };

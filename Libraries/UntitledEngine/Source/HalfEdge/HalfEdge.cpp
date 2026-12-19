@@ -105,7 +105,6 @@ void he::AddPolygonToHalfEdgeMesh(HalfEdgeMesh& mesh, PolygonFace& poly, Materia
     }
 
     he::Face* newFace = new he::Face();
-    // Copy over face material settings from original face if this polygon came from an existing half edge face (e.g. from slicing)
 
     mesh.m_Faces.push_back(newFace);
 
@@ -156,6 +155,7 @@ void he::AddPolygonToHalfEdgeMesh(HalfEdgeMesh& mesh, PolygonFace& poly, Materia
     }
 
     newFace->halfEdge = newHalfEdges[0];
+
     newFace->material = inMaterial;
 
     // Set twins for new half edges by checking if there is already a half edge in the mesh that goes in the opposite direction (i.e. has the same verts but reversed)
@@ -171,10 +171,8 @@ void he::AddPolygonToHalfEdgeMesh(HalfEdgeMesh& mesh, PolygonFace& poly, Materia
                 break;
             }
         }
-
     }
 
-    // Copy over texture settings from original face if this polygon came from an existing half edge face (e.g. from slicing)
     if (poly.OriginalFace)
     {
         newFace->textureNudgeU = poly.OriginalFace->textureNudgeU;
@@ -189,7 +187,6 @@ void he::AddPolygonToHalfEdgeMesh(HalfEdgeMesh& mesh, PolygonFace& poly, Materia
         {
             newFace->ApplyHotspotTexture(*poly.OriginalFace->appliedHotspotTexture);
         }
-
     }
 }
 
@@ -422,7 +419,7 @@ void he::Face::ApplyHotspotTexture(HotspotTexture& inHotspotTexture)
 {
     appliedHotspotTexture = &inHotspotTexture;
 
-    // Assume face is convex for now
+    // TODO(fraser): Assume face is convex for now
 
     // Collect all verts and half edges for this face
     std::vector<he::Vertex*> faceVerts;
@@ -437,11 +434,7 @@ void he::Face::ApplyHotspotTexture(HotspotTexture& inHotspotTexture)
     } while (currentEdge != startEdge);
 
     // Determine containing rect for this face which minimizes area
-    // Use rotating calipers method to find best rect orientation
-    // 
-    // Loop through face edges, for each edge project all verts onto edge direction 
-    // and edge normal to get min/max in both directions, which gives us a rect for this edge orientation, 
-    // then find the rect with the smallest area and use that as the face rect to compare against hotspot texture rects
+    // Use rotating calipers to find best rect orientation
     Vec2f bestRectSize = Vec2f(FLT_MAX, FLT_MAX);
     Vec3f bestRectUp = Vec3f(0.0f, 0.0f, 1.0f);
     Vec3f bestRectRight = Vec3f(1.0f, 0.0f, 0.0f);
@@ -500,7 +493,7 @@ void he::Face::ApplyHotspotTexture(HotspotTexture& inHotspotTexture)
         }
 
         Vec2f rectSize = Vec2f(maxEdge - minEdge, maxNormal - minNormal);
-        // Prefer rects with normals facing up (since our hotspot textures will be designed with that in mind) by giving them a score boost based on how closely the rect normal aligns with the world up vector
+        // Prefer rects with normals facing up
         float normalAlignmentScore = Math::dot(edgeNormal, Vec3f::Up());
 
 
@@ -622,7 +615,7 @@ void he::Face::ApplyHotspotTexture(HotspotTexture& inHotspotTexture)
 
 Vec3f he::Face::GetNormal()
 {
-    // Just get normal from first 3 verts for now, since we are assuming faces are planar and convex
+    // TODO(fraser):Just get normal from first 3 verts for now, since we are assuming faces are planar and convex
     Vec3f edge1 = halfEdge->next->vert->vec - halfEdge->vert->vec;
     Vec3f edge2 = halfEdge->next->next->vert->vec - halfEdge->vert->vec;
     return -Math::cross(edge1, edge2).GetNormalized();
@@ -760,7 +753,9 @@ void he::SelectedHalfEdgeMesh::ApplyMaterial(Material& inMaterial)
     for (Face* face : m_HalfEdgeMesh->m_Faces)
     {
         face->useUVOverride = false; 
+        face->appliedHotspotTexture = nullptr;
         face->material = inMaterial;
+        face->uvOverrides.clear();
     }
 }
 
@@ -968,6 +963,19 @@ void he::SelectedHalfEdgeFace::Update()
     if (Input->GetKeyState(Key::R).justPressed)
     {
         SubdivideFace();
+    }
+
+    if (Input->GetKeyState(Key::H).pressed)
+    {
+        // Debug draw half edges of this face
+        he::HalfEdge* startEdge = m_FacePtr->halfEdge;
+        he::HalfEdge* currentEdge = startEdge;
+
+        do
+        {
+            GraphicsModule::Get()->DebugDrawArrow(currentEdge->vert->vec, currentEdge->next->vert->vec, 0.0f, MakeColour(255, 0, 255));
+            currentEdge = currentEdge->next;
+        } while (currentEdge != startEdge);
     }
 
 }

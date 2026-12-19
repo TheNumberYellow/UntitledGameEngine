@@ -1,5 +1,8 @@
 #pragma once
 #include "Behaviour\Behaviour.h"
+
+class Model;
+
 class RCCar :
     public Behaviour
 {
@@ -19,6 +22,8 @@ private:
     Vec3f AimingDirection = Vec3f(1.0f, 0.0f, 0.0f);
     float Speed = 0.0f;
     Quaternion Rotation;
+
+    Model* m_Model = nullptr;
 
     bool Started = false;
 };

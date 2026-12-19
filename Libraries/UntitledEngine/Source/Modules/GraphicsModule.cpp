@@ -77,11 +77,9 @@ GraphicsModule::GraphicsModule(Renderer& renderer)
         {
             discard;
         }
-        //OutColour = vec4(1.0, 0.0, 0.0, 1.0);
+
         OutColour.rgb = textureAt.rgb * FragColour.rgb;
-        //OutColour.a = 1.0;
-        //OutColour.rgb = textureAt.rgb * FragColour.rgb;
-        OutColour.a = textureAt.a * FragColour.a;
+        OutColour.a = textureAt.a * FragColour.a;       
     }
     )";
 
@@ -755,11 +753,6 @@ GraphicsModule::GraphicsModule(Renderer& renderer)
             float randomY =
                 hash(hashCell + ivec3(71, 29, 137));
 
-            // Keep the star away from the edge of the cell.
-            //
-            // This means we don't need to check neighboring cells
-            // and also avoids ugly stars being cut in half at cell
-            // boundaries.
             vec2 localPosition =
                 mix(
                     vec2(0.15),
@@ -916,7 +909,7 @@ GraphicsModule::GraphicsModule(Renderer& renderer)
         OutColour = textureAt;
     	
         // TEMP (Fraser): Super basic crosshair 
-  //      if (gl_FragCoord.x > (WindowSize.x / 2.0) - 4.0 && gl_FragCoord.x < (WindowSize.x / 2.0) + 4.0 && 
+        //      if (gl_FragCoord.x > (WindowSize.x / 2.0) - 4.0 && gl_FragCoord.x < (WindowSize.x / 2.0) + 4.0 && 
 		//	gl_FragCoord.y > (WindowSize.y / 2.0) - 4.0 && gl_FragCoord.y < (WindowSize.y / 2.0) + 4.0)
 		//{
 		//	OutColour.r = OutColour.r > 0.5 ? 0.0 : 1.0;
@@ -2199,6 +2192,9 @@ GraphicsModule::GraphicsModule(Renderer& renderer)
         OutColour.xyz += BaseColour * Light; // Lighting
         //OutColour.xyz = BaseColour;
         OutColour.a = 1.0;
+
+        // Gamma correction
+        //OutColour.xyz = pow(OutColour.xyz, vec3(1.0/2.2));
     }    
 
     )";
@@ -2258,8 +2254,7 @@ GraphicsModule::GraphicsModule(Renderer& renderer)
     };
 
     m_SkyboxMesh = m_Renderer.LoadMesh(VertexBufferFormat({ VertAttribute::Vec3f }), skyboxVertices);
-    m_SkyboxCubemap = m_Renderer.LoadCubemap("asda");
-    
+        
     m_IsSkyboxSet = true;
 
     m_PointLightShadowCubemap = m_Renderer.CreateCubemap(Vec2i(1024, 1024), ColourFormat::DEPTH);
@@ -2306,6 +2301,29 @@ void GraphicsModule::Initialize()
 
     m_UnitSphereMesh = *Registry->LoadStaticMesh("Assets/models/UnitSphereLess.obj");
     m_UnitCubeMesh = *Registry->LoadStaticMesh("Assets/models/UnitCube.obj");
+
+    // Fraser: temp
+    std::vector<std::string> faces
+    {
+        "Assets/textures/right.png",
+        "Assets/textures/left.png",
+
+        "Assets/textures/front.png",
+        "Assets/textures/back.png",
+
+        "Assets/textures/top.png",
+        "Assets/textures/bottom.png",
+    };
+
+    std::vector<ResourceData> skyboxFaces;
+
+    for (int i = 0; i < faces.size(); ++i)
+    {
+        skyboxFaces.push_back(Registry->LoadFile(faces[i]));
+    }
+
+    m_SkyboxCubemap = m_Renderer.LoadCubemap(skyboxFaces);
+
 
     Registry->AddToEngineRequiredAssets(
         {
@@ -3411,6 +3429,14 @@ void GraphicsModule::UpdateHEMeshModel(Scene* inScene, he::HalfEdgeMesh* mesh)
     
         assert(positions.size() >= 3);
 
+        // Get centroid of positions
+        Vec3f centroid = Vec3f(0.0f);
+        for (Vec3f pos : positions)
+        {
+            centroid += pos;
+        }
+        centroid /= positions.size();
+
         for (int i = 0; i < positions.size(); ++i)
         {
             Vec3f pos = positions[i];
@@ -3435,7 +3461,6 @@ void GraphicsModule::UpdateHEMeshModel(Scene* inScene, he::HalfEdgeMesh* mesh)
 
             ba = Math::normalize(ba);
             ca = Math::normalize(ca);
-
 
             if (face->flipFace)
             {
@@ -4014,14 +4039,11 @@ void GraphicsModule::DebugDrawArrow(Vec3f a, Vec3f b, float duration, Vec3f colo
 
     Vec3f forward = Math::cross(right, up);
 
-    float arrowHeadLength = 0.05f * Math::magnitude(dir);
+    float arrowHeadLength = 0.1f * Math::magnitude(dir);
 
     Vec3f arrowHeadBase = b - up * arrowHeadLength;
 
-
     DebugDrawCone(arrowHeadBase, b, arrowHeadLength * 0.5f, 5, duration, colour);
-
-
 }
 
 void GraphicsModule::DebugDrawCylinder(Vec3f base, Vec3f tip, float radius, int numSegments, float duration, Vec3f colour)

@@ -1,5 +1,8 @@
 #pragma once
 #include "Behaviour/Behaviour.h"
+
+#include "Graphics/Model.h"
+
 class TopDownPlayer :
     public Behaviour
 {
@@ -12,6 +15,7 @@ public:
     void Hurt();
 
 private:
+    Model* m_Model = nullptr;
     
     Model GhostModelPrototype;
     Model BulletModelPrototype;

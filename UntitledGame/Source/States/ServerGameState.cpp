@@ -337,7 +337,7 @@ void ServerGameState::SpawnSphere(ClientID id)
     std::shared_ptr<Model> NewSphereModel = CurrentScene.CreateObject<Model>(SphereModelPrototype);
     NewSphereModel->GetTransform().SetPosition(Vec3f(0.0f, 0.0f, 5.0f));
 
-    SphereController* NewBehaviour = static_cast<SphereController*>(BehaviourRegistry::Get()->AttachNewBehaviour("SphereController", NewSphereModel.get()));
+    SphereController* NewBehaviour = static_cast<SphereController*>(CurrentScene.AttachBehaviourToSceneObject("SphereController", NewSphereModel.get()));
     NewBehaviour->SetRunningLocally(false);
     NewBehaviour->Initialize(&CurrentScene);
 

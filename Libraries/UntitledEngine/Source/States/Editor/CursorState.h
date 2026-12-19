@@ -11,6 +11,8 @@ class Model;
 class PointLight;
 class Material;
 
+struct ScenePoint;
+
 //--------------------
 // Enums
 //--------------------
@@ -83,7 +85,8 @@ enum class DraggingMode : uint8_t
     NewPointLight,
     NewDirectionalLight,
     NewSpotLight,
-    NewDecal
+    NewDecal,
+    NewScenePoint
 };
 
 enum class EditingAxis : uint8_t
@@ -142,6 +145,7 @@ public:
     void StartDraggingNewDirectionalLight(std::shared_ptr<DirectionalLight> NewDirLight);
     void StartDraggingNewSpotLight(std::shared_ptr<SpotLight> NewSpotLight);
     void StartDraggingNewDecal(std::shared_ptr<Decal> NewDecal);
+    void StartDraggingNewScenePoint(std::shared_ptr<ScenePoint> NewScenePoint);
     void StartDraggingNewMaterial(Material* NewMaterial);
     void StartDraggingNewBehaviour(std::string NewBehaviourName);
 
@@ -218,6 +222,7 @@ private:
     std::shared_ptr<DirectionalLight> DraggingDirectionalLightPtr = nullptr;
     std::shared_ptr<SpotLight> DraggingSpotLightPtr = nullptr;
     std::shared_ptr<Decal> DraggingDecalPtr = nullptr;
+    std::shared_ptr<ScenePoint> DraggingScenePointPtr = nullptr;
     Material* DraggingMaterialPtr = nullptr;
     std::string DraggingBehaviourName;
 

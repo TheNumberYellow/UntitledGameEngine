@@ -11,29 +11,6 @@
 class GraphicsModule;
 struct ResourceData;
 
-// Move this to util file
-template<typename T>
-bool ReadValue(
-    std::span<const std::byte> data,
-    size_t& offset,
-    T& outValue)
-{
-    if (offset > data.size() ||
-        sizeof(T) > data.size() - offset)
-    {
-        return false;
-    }
-
-    std::memcpy(
-        &outValue,
-        data.data() + offset,
-        sizeof(T));
-
-    offset += sizeof(T);
-
-    return true;
-}
-
 #pragma pack(push, 1)
 struct PackageFileHeader
 {
@@ -144,7 +121,7 @@ public:
     }
 };
 
-// TODO: This should also handle asset unloading and lifecycle management, but for now it just loads assets
+// TODO(fraser): This should also handle asset unloading and lifecycle management, but for now it just loads assets
 class ResourceModule
 {
 public:

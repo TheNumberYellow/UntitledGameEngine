@@ -66,10 +66,6 @@ bool Model::DrawInspectorPanel()
         ret = true;
     }
 
-    UI->NewLine();
-
-    BehaviourRegistry::Get()->DrawEntityInspectorPanel(this);
-
     return ret;
 }
 

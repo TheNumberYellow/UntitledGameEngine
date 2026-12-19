@@ -6,6 +6,12 @@ SphereController::SphereController()
 {
 }
 
+bool SphereController::ValidOnSceneObject(SceneObject* Object)
+{
+    m_Model = dynamic_cast<Model*>(Object);
+    return m_Model != nullptr;
+}
+
 void SphereController::Update(Scene* Scene, double DeltaTime)
 {
     bool LastGrounded = Grounded;
@@ -310,12 +316,25 @@ void SphereController::DrawInspectorPanel()
 
 void SphereController::Initialize(Scene* Scene)
 {
+    SceneObject* Object = Scene->GetSceneObjectByID(SceneObjectID);
+    if (Object == nullptr)
+    {
+        Engine::DEBUGPrint("SphereController: SceneObject not found for ID: " + std::to_string(SceneObjectID));
+        return;
+    }
+    m_Model = dynamic_cast<Model*>(Object);
+    if (m_Model == nullptr)
+    {
+        Engine::DEBUGPrint("SphereController: SceneObject is not a Model for ID: " + std::to_string(SceneObjectID));
+        return;
+    }
+
     if (IsRunningLocally())
     {
         // Temp: make this default
         InputState = &InputModule::Get()->m_LocalSystemInputState;
 
-        InputState->SetMouseLocked(true);
+        InputState->SetMouseLocked(true, true);
         Engine::HideCursor();
         
         SetCamera(Scene->GetCamera());

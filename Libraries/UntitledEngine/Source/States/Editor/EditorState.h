@@ -7,6 +7,8 @@
 #include "Entities/Entity.h"
 #include "Graphics/HotspotTexture.h"
 
+#include "Project/Project.h"
+
 #include "GameEngine.h"
 
 #include "CursorState.h"
@@ -81,6 +83,12 @@ public:
     // Private Member Functions
     //--------------------
 private:
+    void LoadEditorConfigFile(FilePath EditorConfigPath);
+    void SaveEditorConfigFile(FilePath EditorConfigPath);
+
+    void LoadProjectFile(FilePath ProjectFilePath);
+    void SaveProjectFile(FilePath ProjectFilePath);
+
     void UpdateEditor(double DeltaTime);
 
     void UpdateGame(double DeltaTime);
@@ -150,13 +158,13 @@ private:
 
     std::string CurrentLevelName = "Untitled_Level";
 
+    Project CurrentProject;
+
     GameType CurrentGameType = GameType::SINGLEPLAYER;
     
     std::vector<std::string> CustomGameStateNames;
     int CurrentCustomStateIndex = 0;
     bool UsingCustomGameState = false;
-
-    std::vector<std::string> LevelsIncludedInBuild;
 
     json EditorConfig;
 
@@ -192,6 +200,7 @@ private:
     Texture brainEntityTexture;
     Texture billboardEntityTexture;
     Texture decalEntityTexture;
+    Texture pointEntityTexture;
 
     Material WhiteMaterial;
 
@@ -328,6 +337,7 @@ private:
     const Colour c_RetroBlue = MakeColour(38, 54, 139);
 
     const Colour c_TopButton = c_RetroBlue;
+    const Colour c_TopButtonAlt = c_Teal;
     const Colour c_FrameDark = c_RetroBlack;
     const Colour c_FrameLight = c_RetroDarkGrey;
     const Colour c_Button = c_RetroGrey;

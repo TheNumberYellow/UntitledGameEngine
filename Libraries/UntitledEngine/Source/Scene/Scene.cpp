@@ -4,6 +4,7 @@
 #include "Graphics/HotspotTexture.h"
 #include "HalfEdge/HalfEdge.h"
 #include "Resource/ResourceModule.h"
+#include "Scene/ScenePoint.h"
 
 #include <iostream>
 #include <fstream>
@@ -25,12 +26,69 @@ Material* Scene::DirectionalLightMaterial = nullptr;
 StaticMesh* Scene::SpotLightMesh = nullptr;
 Material* Scene::SpotLightMaterial = nullptr;
 Texture* Scene::DecalBillboardTexture = nullptr;
+Texture* Scene::ScenePointTexture = nullptr;
 
 #endif
 
 SceneRayCastHit Closer(const SceneRayCastHit& lhs, const SceneRayCastHit& rhs)
 {
     return (lhs.rayCastHit.hitDistance <= rhs.rayCastHit.hitDistance ? lhs : rhs);
+}
+
+std::vector<FilePath> GetAllResourcePathsFromScene(FilePath sceneFilePath)
+{
+    std::vector<FilePath> resourcePaths;
+    ResourceData sceneData = ResourceModule::Get()->LoadFile(sceneFilePath.GetFullPath());
+    if (sceneData.IsEmpty())
+    {
+        Engine::Alert("Failed to load scene " + sceneFilePath.GetFullPath());
+        return resourcePaths;
+    }
+    std::span<const char> dataSpan(reinterpret_cast<const char*>(sceneData.GetData()), sceneData.GetSize());
+    std::ispanstream File(dataSpan);
+    if (!json::accept(File))
+    {
+        Engine::Alert("Failed to parse scene " + sceneFilePath.GetFullPath() + ". Error code: " + strerror(errno));
+        return resourcePaths;
+    }
+    File.clear();
+    File.seekg(0, std::ios::beg);
+    json SceneJson = json::parse(File);
+
+    json TexturesJson = SceneJson["Textures"];
+    json StaticMeshesJson = SceneJson["StaticMeshes"];
+
+    for (const auto& TextureJson : TexturesJson)
+    {
+        std::string albedoPath = TextureJson[0].get<std::string>();
+        std::string normalPath = TextureJson[1].get<std::string>();
+        std::string roughPath = TextureJson[2].get<std::string>();
+        std::string metalPath = TextureJson[3].get<std::string>();
+        std::string aoPath = TextureJson[4].get<std::string>();
+
+        if (albedoPath.find("Assets") == std::string::npos) albedoPath = "Assets/" + albedoPath;
+        if (normalPath.find("Assets") == std::string::npos) normalPath = "Assets/" + normalPath;
+        if (roughPath.find("Assets") == std::string::npos) roughPath = "Assets/" + roughPath;
+        if (metalPath.find("Assets") == std::string::npos) metalPath = "Assets/" + metalPath;
+        if (aoPath.find("Assets") == std::string::npos) aoPath = "Assets/" + aoPath;
+
+        resourcePaths.push_back(FilePath(albedoPath));
+        resourcePaths.push_back(FilePath(normalPath));
+        resourcePaths.push_back(FilePath(roughPath));
+        resourcePaths.push_back(FilePath(metalPath));
+        resourcePaths.push_back(FilePath(aoPath));
+    }
+
+    for (const auto& StaticMeshJson : StaticMeshesJson)
+    {
+        std::string StaticMeshPath = StaticMeshJson[0].get<std::string>();
+
+        if (StaticMeshPath.find("Assets") == std::string::npos) StaticMeshPath = "Assets/" + StaticMeshPath;
+
+        resourcePaths.push_back(FilePath(StaticMeshPath));
+    }
+
+    return resourcePaths;
 }
 
 Scene::Scene()
@@ -79,6 +137,10 @@ Scene::Scene()
     {
         DecalBillboardTexture = Registry->LoadTexture("Assets/images/decalTool.png");
     }
+    if (!ScenePointTexture)
+    {
+        ScenePointTexture = Registry->LoadTexture("Assets/images/pointTool.png");
+    }
 #endif
 
 }
@@ -97,28 +159,7 @@ Scene& Scene::operator=(const Scene& other)
 
 Scene::~Scene()
 {
-    for (auto& it : m_Models)
-    {
-        BehaviourRegistry::Get()->ClearBehavioursOnEntity(it.get());
-    }
-
-
-    m_Models.clear();
-    m_PointLights.clear();
-    m_DirectionalLights.clear();
-    m_SpotLights.clear();
-    m_HEMeshes.clear();
-    m_Decals.clear();
-
-    for (auto& it : m_SceneObjects)
-    {
-        m_SceneObjectIDGenerator.FreeID(it.first);
-    }
-    m_SceneObjects.clear();
-#ifdef USE_EDITOR
-    m_GenericEditorClickables.clear();
-#endif
-
+    Clear();
 }
 
 void Scene::Pause()
@@ -159,6 +200,28 @@ std::vector<Model*> Scene::GetModelsByTag(std::string tag)
         }
     }
     return result;
+}
+
+inline uGUID Scene::GetSceneObjectID(SceneObject* object) const
+{
+    for (const auto& pair : m_SceneObjects)
+    {
+        if (pair.second.get() == object)
+        {
+            return pair.first;
+        }
+    }
+    return -1; // Return -1 if not found
+}
+
+SceneObject* Scene::GetSceneObjectByID(uGUID id) const
+{
+    auto it = m_SceneObjects.find(id);
+    if (it != m_SceneObjects.end())
+    {
+        return it->second.get();
+    }
+    return nullptr;
 }
 
 #ifdef USE_EDITOR
@@ -210,10 +273,9 @@ void Scene::Initialize()
 
 void Scene::InitializeBehaviours()
 {
-    BehaviourRegistry* Registry = BehaviourRegistry::Get();
-    for (auto it : m_Models)
+    for (auto it : m_SceneObjects)
     {
-        Registry->InitializeModelBehaviours(it.get(), this);
+        m_BehaviourRegistry.InitializeSceneObjectBehaviours(it.first, this);
     }
 }
 
@@ -224,10 +286,9 @@ void Scene::Update(double DeltaTime)
 
 void Scene::UpdateBehaviours(double DeltaTime)
 {
-    BehaviourRegistry* Registry = BehaviourRegistry::Get();
-    for (auto it : m_Models)
+    for (auto it : m_SceneObjects)
     {
-        Registry->UpdateModelBehaviours(it.get(), this, DeltaTime);
+        m_BehaviourRegistry.UpdateSceneObjectBehaviours(it.first, this, DeltaTime);
     }
 }
 
@@ -300,6 +361,16 @@ void Scene::EditorDraw(GraphicsModule& graphics, GBuffer gBuffer, Camera* editor
 
         graphics.AddRenderCommand(BillboardRC);
     }
+    for (auto& scenePoint : m_ScenePoints)
+    {
+        BillboardRenderCommand BillboardRC;
+        BillboardRC.m_Colour = Vec3f(1.0f, 1.0f, 1.0f);
+        BillboardRC.m_Position = scenePoint->Position;
+        BillboardRC.m_Texture = ScenePointTexture->GetID();
+        BillboardRC.m_Size = 0.5f;
+        graphics.AddRenderCommand(BillboardRC);
+    }
+
     if (drawSceneCam)
     {
         for (Camera& Cam : m_Cameras)
@@ -455,7 +526,16 @@ std::vector<FilePath> Scene::GetAllResourcePaths()
 
 void Scene::DrawSceneHierarchyPanel()
 {
+    UIModule* UI = UIModule::Get();
+    for (auto& it : m_SceneObjects)
+    {
+        SceneObject* object = it.second.get();
 
+        if (UI->TextButton("(ID: " + std::to_string(it.first) + ")"))
+        {
+        }
+        UI->NewLine();
+    }
 }
 
 void Scene::DrawSettingsPanel()
@@ -478,27 +558,25 @@ void Scene::DrawSettingsPanel()
 
         UI->Text("Zenith Colour:");
         UI->NewLine();
-        UI->FloatSlider("R", Vec2f(400.0f, 20.0f), m_ZenithColour.r);
-        UI->FloatSlider("G", Vec2f(400.0f, 20.0f), m_ZenithColour.g);
-        UI->FloatSlider("B", Vec2f(400.0f, 20.0f), m_ZenithColour.b);
+        UI->FloatSlider("R_Z", Vec2f(400.0f, 20.0f), m_ZenithColour.r);
+        UI->FloatSlider("G_Z", Vec2f(400.0f, 20.0f), m_ZenithColour.g);
+        UI->FloatSlider("B_Z", Vec2f(400.0f, 20.0f), m_ZenithColour.b);
         UI->NewLine();
 
         UI->Text("Horizon Colour:");
         UI->NewLine();
-        UI->FloatSlider("R", Vec2f(400.0f, 20.0f), m_HorizonColour.r);
-        UI->FloatSlider("G", Vec2f(400.0f, 20.0f), m_HorizonColour.g);
-        UI->FloatSlider("B", Vec2f(400.0f, 20.0f), m_HorizonColour.b);
+        UI->FloatSlider("R_H", Vec2f(400.0f, 20.0f), m_HorizonColour.r);
+        UI->FloatSlider("G_H", Vec2f(400.0f, 20.0f), m_HorizonColour.g);
+        UI->FloatSlider("B_H", Vec2f(400.0f, 20.0f), m_HorizonColour.b);
         UI->NewLine();
         
         UI->Text("Ground Colour:");
         UI->NewLine();
-        UI->FloatSlider("R", Vec2f(400.0f, 20.0f), m_GroundColour.r);
-        UI->FloatSlider("G", Vec2f(400.0f, 20.0f), m_GroundColour.g);
-        UI->FloatSlider("B", Vec2f(400.0f, 20.0f), m_GroundColour.b);
+        UI->FloatSlider("R_G", Vec2f(400.0f, 20.0f), m_GroundColour.r);
+        UI->FloatSlider("G_G", Vec2f(400.0f, 20.0f), m_GroundColour.g);
+        UI->FloatSlider("B_G", Vec2f(400.0f, 20.0f), m_GroundColour.b);
         UI->NewLine();
 
-        static float testSliderFloat = 0.0f;
-        UI->FloatSlider("TestSlider", Vec2f(20.0f, 200.0f), testSliderFloat, 0.0f, 100.0f, true);
         //UI->FloatSlider("Zenith Exponent", Vec2f(400.0f, 20.0f), m_ZenithExponent, 0.0f, 2.0f);
         //UI->FloatSlider("Ground Exponent", Vec2f(400.0f, 20.0f), m_GroundExponent, 0.0f, 2.0f);
         //UI->FloatSlider("Horizon Falloff", Vec2f(400.0f, 20.0f), m_HorizonFalloff, -2.0f, 2.0f);
@@ -769,9 +847,9 @@ void Scene::Clear()
 {
     m_SceneObjectIDGenerator.Reset();
 
-    for (auto& it : m_Models)
+    for (auto& it : m_SceneObjects)
     {
-        BehaviourRegistry::Get()->ClearBehavioursOnEntity(it.get());
+        m_BehaviourRegistry.ClearBehavioursOnSceneObject(it.first);
     }
 
     m_Models.clear();
@@ -780,6 +858,8 @@ void Scene::Clear()
     m_DirectionalLights.clear();
     m_Cameras.clear();
     m_HEMeshes.clear();
+    m_Decals.clear();
+    m_ScenePoints.clear();
     m_AmbientLight = Vec3f(0.2f);
     
     m_SceneObjects.clear();
@@ -802,6 +882,29 @@ void Scene::Clear()
     m_Cameras.push_back(Camera());
 }
 
+Behaviour* Scene::AttachBehaviourToSceneObject(std::string BehaviourName, uGUID SceneObjectID)
+{
+    return m_BehaviourRegistry.AttachNewBehaviour(BehaviourName, SceneObjectID);
+}
+
+Behaviour* Scene::AttachBehaviourToSceneObject(std::string BehaviourName, SceneObject* SceneObject)
+{
+    uGUID SceneObjectID = GetSceneObjectID(SceneObject);
+    return m_BehaviourRegistry.AttachNewBehaviour(BehaviourName, SceneObjectID);
+}
+
+Behaviour* Scene::GetBehaviourAttachedToSceneObject(uGUID SceneObjectID) const
+{
+    return m_BehaviourRegistry.GetBehaviourAttachedToSceneObject(SceneObjectID);
+}
+
+Behaviour* Scene::GetBehaviourAttachedToSceneObject(SceneObject* SceneObject) const
+{
+    uGUID SceneObjectID = GetSceneObjectID(SceneObject);
+    return GetBehaviourAttachedToSceneObject(SceneObjectID);
+}
+
+
 void Scene::CopyInternal(const Scene& other)
 {
     Clear();
@@ -816,12 +919,13 @@ void Scene::CopyInternal(const Scene& other)
         newModel->m_Name = it->m_Name;
         newModel->SetTransform(it->GetTransform());
 
-        Behaviour* oldBehaviour = BehaviourRegistry::Get()->GetBehaviourAttachedToEntity(it.get());
+        Behaviour* oldBehaviour = other.GetBehaviourAttachedToSceneObject(it.get());
         if (oldBehaviour)
         {
             // Copy actual behaviour so parameter changes are picked up
             // TODO: Behaviour parameters are not serialized
-            BehaviourRegistry::Get()->CopyAndAttachNewBehaviour(oldBehaviour, newModel.get());
+            uGUID newSceneObjectID = GetSceneObjectID(newModel.get());
+            m_BehaviourRegistry.CopyAndAttachNewBehaviour(oldBehaviour, newSceneObjectID);
         }
     }
 
@@ -845,6 +949,17 @@ void Scene::CopyInternal(const Scene& other)
     for (auto& decal : other.m_Decals)
     {
         CreateObject<Decal>(*decal);
+    }
+    for (auto& scenePoint : other.m_ScenePoints)
+    {
+        CreateObject<ScenePoint>(*scenePoint);
+    }
+
+    // Copy scene object behaviours
+    for (auto& it : other.m_SceneObjects)
+    {
+
+        
     }
 
     m_AmbientLight = other.m_AmbientLight;
@@ -950,6 +1065,16 @@ void Scene::PushSceneRenderCommandsInternal(GraphicsModule& graphics)
         }
     }
 
+    //for (auto& scenePoint : m_ScenePoints)
+    //{
+    //    BillboardRenderCommand BillboardRC;
+    //    BillboardRC.m_Colour = Vec3f(1.0f, 1.0f, 1.0f);
+    //    BillboardRC.m_Position = scenePoint->Position;
+    //    BillboardRC.m_Texture = ScenePointTexture->GetID();
+    //    BillboardRC.m_Size = 0.5f;
+    //    graphics.AddRenderCommand(BillboardRC);
+    //}
+
     AmbientLightRenderCommand ARC;
     ARC.m_Light = m_AmbientLight;
     graphics.AddRenderCommand(ARC);
@@ -1052,7 +1177,8 @@ void Scene::SaveModel(json& JsonObject, Model& Mod, int64_t MeshIndex, int64_t M
         ModTrans[3].x, ModTrans[3].y, ModTrans[3].z, ModTrans[3].w,
     };
 
-    std::vector<std::string> Behaviours = BehaviourRegistry::Get()->GetBehavioursAttachedToEntity(&Mod);
+    uGUID ModID = GetSceneObjectID(&Mod);
+    std::vector<std::string> Behaviours = m_BehaviourRegistry.GetBehavioursAttachedToSceneObject(ModID);
 
     JsonObject["Behaviours"] = Behaviours;
     JsonObject["Type"] = Mod.Type;
@@ -1078,7 +1204,8 @@ void Scene::SaveRawModel(json& JsonObject, Model& Mod, int64_t MatIndex)
     JsonObject["Buffer"][0] = VertBuf;
     JsonObject["Buffer"][1] = IndexBuf;
 
-    std::vector<std::string> Behaviours = BehaviourRegistry::Get()->GetBehavioursAttachedToEntity(&Mod);
+    uGUID ModID = GetSceneObjectID(&Mod);
+    std::vector<std::string> Behaviours = m_BehaviourRegistry.GetBehavioursAttachedToSceneObject(ModID);
 
     JsonObject["Behaviours"] = Behaviours;
 
@@ -1260,11 +1387,11 @@ Material Scene::LoadMaterial(json& JsonObject)
     if (metalPath.find("Assets") == std::string::npos) metalPath = "Assets/" + metalPath;
     if (aoPath.find("Assets") == std::string::npos) aoPath = "Assets/" + aoPath;
 
-    Texture* Albedo = ResourceModule::Get()->LoadTexture(albedoPath);
-    Texture* Normal = ResourceModule::Get()->LoadTexture(normalPath);
-    Texture* Roughness = ResourceModule::Get()->LoadTexture(roughPath);
-    Texture* Metallic = ResourceModule::Get()->LoadTexture(metalPath);
-    Texture* AO = ResourceModule::Get()->LoadTexture(aoPath);
+    Texture* Albedo = ResourceModule::Get()->LoadTexture(albedoPath, true);
+    Texture* Normal = ResourceModule::Get()->LoadTexture(normalPath, true);
+    Texture* Roughness = ResourceModule::Get()->LoadTexture(roughPath, true);
+    Texture* Metallic = ResourceModule::Get()->LoadTexture(metalPath, true);
+    Texture* AO = ResourceModule::Get()->LoadTexture(aoPath, true);
     return Material(Albedo, Normal, Roughness, Metallic, AO);
 }
 
@@ -1370,7 +1497,7 @@ std::shared_ptr<Model> Scene::LoadModel(json& JsonObject, std::vector<Material>&
 
     for (std::string Behaviour : JsonObject["Behaviours"])
     {
-        BehaviourRegistry::Get()->AttachNewBehaviour(Behaviour, NewModel.get());
+        m_BehaviourRegistry.AttachNewBehaviour(Behaviour, GetSceneObjectID(NewModel.get()));
     }
 
     if (JsonObject.contains("Type"))
@@ -1402,7 +1529,7 @@ std::shared_ptr<Model> Scene::LoadRawModel(json& JsonObject, std::vector<Materia
 
     for (std::string Behaviour : JsonObject["Behaviours"])
     {
-        BehaviourRegistry::Get()->AttachNewBehaviour(Behaviour, NewModel.get());
+        m_BehaviourRegistry.AttachNewBehaviour(Behaviour, GetSceneObjectID(NewModel.get()));
     }
 
     if (JsonObject.contains("Type"))

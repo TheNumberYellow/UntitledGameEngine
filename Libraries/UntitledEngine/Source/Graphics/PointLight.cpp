@@ -66,9 +66,9 @@ bool PointLight::DrawInspectorPanel()
 
     static float testFloat = 50.0f;
 
-    UI->FloatSlider("H", Vec2f(400.0f, 20.0f), HSBColour.r, 0.0f, 359.99f);
-    UI->FloatSlider("S", Vec2f(400.0f, 20.0f), HSBColour.g, 0.0f, 1.0f);
-    UI->FloatSlider("B", Vec2f(400.0f, 20.0f), HSBColour.b, 0.0f, 1.0f);
+    UI->FloatSlider("H_", Vec2f(400.0f, 20.0f), HSBColour.r, 0.0f, 359.99f);
+    UI->FloatSlider("S_", Vec2f(400.0f, 20.0f), HSBColour.g, 0.0f, 1.0f);
+    UI->FloatSlider("B_", Vec2f(400.0f, 20.0f), HSBColour.b, 0.0f, 1.0f);
 
     Colour newCol = HSVtoRGB(HSBColour);
     colour = newCol;

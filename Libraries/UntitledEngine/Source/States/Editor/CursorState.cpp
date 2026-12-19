@@ -7,6 +7,7 @@
 #include "Graphics/Model.h"
 #include "Graphics/PointLight.h"
 #include "Graphics/Material.h"
+#include "Scene/ScenePoint.h"
 
 CursorState::CursorState(EditorState* InEditorState, Scene* InEditorScene)
     : EditorStatePtr(InEditorState)
@@ -172,6 +173,20 @@ void CursorState::Update(double DeltaTime)
             Dragging = DraggingMode::None;
         }
     }
+    else if (Dragging == DraggingMode::NewScenePoint)
+    {
+        if (Input->GetMouseState().GetMouseButtonState(MouseButton::LMB).pressed)
+        {
+            Vec2i MousePos = Input->GetMouseState().GetMousePos();
+            Ray MouseRay = EditorStatePtr->GetMouseRay(*CameraPtr, MousePos, EditorStatePtr->GetEditorSceneViewportRect());
+            DraggingScenePointPtr->Position = MouseRay.point + MouseRay.direction * 8.0f;
+        }
+        else
+        {
+            DraggingScenePointPtr = nullptr;
+            Dragging = DraggingMode::None;
+        }
+    }
     else if (Dragging == DraggingMode::NewTexture)
     {
         Vec2i MousePos = Input->GetMouseState().GetMousePos();
@@ -220,7 +235,7 @@ void CursorState::Update(double DeltaTime)
 
             if (SceneHit.rayCastHit.hit)
             {
-                BehaviourRegistry::Get()->AttachNewBehaviour(DraggingBehaviourName, SceneHit.hitModel);
+                EditorScenePtr->AttachBehaviourToSceneObject(DraggingBehaviourName, SceneHit.hitModel);
             }
 
             Dragging = DraggingMode::None;
@@ -519,6 +534,16 @@ void CursorState::StartDraggingNewDecal(std::shared_ptr<Decal> NewDecal)
     }
     Dragging = DraggingMode::NewDecal;
     DraggingDecalPtr = NewDecal;
+}
+
+void CursorState::StartDraggingNewScenePoint(std::shared_ptr<ScenePoint> NewScenePoint)
+{
+    if (Dragging != DraggingMode::None)
+    {
+        return;
+    }
+    Dragging = DraggingMode::NewScenePoint;
+    DraggingScenePointPtr = NewScenePoint;
 }
 
 void CursorState::StartDraggingNewMaterial(Material* NewMaterial)
@@ -1521,7 +1546,7 @@ void CursorState::UpdateBoxTool()
                 // Create the half edge mesh, add to scene
 
                 std::shared_ptr<he::HalfEdgeMesh> newHeMesh = EditorScenePtr->CreateObject<he::HalfEdgeMesh>();
-                newHeMesh->MakeAABB(BoxBeingCreated, Graphics->m_DebugMaterial);
+                newHeMesh->MakeAABB(BoxBeingCreated, EditorStatePtr->lastUsedMaterial ? *EditorStatePtr->lastUsedMaterial : Graphics->m_DebugMaterial);
             }
 
         }

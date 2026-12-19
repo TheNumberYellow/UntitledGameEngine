@@ -47,7 +47,7 @@ void TopDownPlayer::Update(Scene* Scene, double DeltaTime)
 
         NewGhostModel->GetTransform().SetScale(Vec3f(0.5f, 0.5f, 0.5f));
 
-        Ghost* GhostBehaviour = static_cast<Ghost*>(BehaviourRegistry::Get()->AttachNewBehaviour("Ghost", NewGhostModel.get()));
+        Ghost* GhostBehaviour = static_cast<Ghost*>(Scene->AttachBehaviourToSceneObject("Ghost", NewGhostModel.get()));
 
         GhostBehaviour->GhostSpeed = Math::RandomFloat(3.0f, 6.0f);
         GhostBehaviour->SetTarget(m_Model);
@@ -209,7 +209,7 @@ void TopDownPlayer::Update(Scene* Scene, double DeltaTime)
             NewBulletModel->GetTransform().SetPosition(MyPos + (LastDir * 1.5f));
             NewBulletModel->GetTransform().SetScale(Vec3f(0.5f, 0.5f, 0.5f));
 
-            TopDownBullet* BulletBehaviour = static_cast<TopDownBullet*>(BehaviourRegistry::Get()->AttachNewBehaviour("TopDownBullet", NewBulletModel.get()));
+            TopDownBullet* BulletBehaviour = static_cast<TopDownBullet*>(Scene->AttachBehaviourToSceneObject("TopDownBullet", NewBulletModel.get()));
 
             BulletBehaviour->Direction = LastDir;
         }

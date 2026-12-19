@@ -129,10 +129,18 @@ void Engine::FatalError(std::string errorMessage)
     exit(EXIT_FAILURE);
 }
 
-void Engine::LockCursor()
+void Engine::LockCursor(bool useWindowCenter)
 {
     cursorLocked = true;
-    CursorResetPos = GetMousePosition();
+    if (useWindowCenter)
+    {
+        Vec2i windowSize = GetClientAreaSize();
+        CursorResetPos = Vec2i(windowSize.x / 2, windowSize.y / 2);
+    }
+    else
+    {
+        CursorResetPos = GetMousePosition();
+    }
 }
 
 void Engine::UnlockCursor()
@@ -808,10 +816,10 @@ int WinMain(_In_ HINSTANCE InInstance, _In_opt_ HINSTANCE InPreviousInstance, _I
 #ifdef USE_EDITOR
     fileLoader = new LooseFileLoader();
 #else
-    // TODO: Search for asset package file in the current directory
+    const std::string assetPackageFileName = "res.dat";
 
     // Check if the assetpackage file exists
-    if (!std::filesystem::exists("res.dat"))
+    if (!std::filesystem::exists(assetPackageFileName))
     {
         // If not, fall back to the loose file loader
         Engine::Error("No resource file found.");
@@ -819,7 +827,7 @@ int WinMain(_In_ HINSTANCE InInstance, _In_opt_ HINSTANCE InPreviousInstance, _I
     }
     else
     {
-        fileLoader = new PackageFileLoader("res.dat");
+        fileLoader = new PackageFileLoader(assetPackageFileName);
     }
     
 #endif
@@ -859,8 +867,10 @@ int WinMain(_In_ HINSTANCE InInstance, _In_opt_ HINSTANCE InPreviousInstance, _I
 
     while (running)
     {
+        bool isFocused = Engine::IsWindowFocused();
+
         // Pre-message queue processing
-        if (cursorLocked)
+        if (cursorLocked && isFocused)
         {
             Input.GetMouseState().ClearDeltaMousePos();
 
@@ -875,7 +885,7 @@ int WinMain(_In_ HINSTANCE InInstance, _In_opt_ HINSTANCE InPreviousInstance, _I
             DispatchMessage(&Message);
         }
 
-        if (Engine::IsWindowFocused())
+        if (isFocused)
         {
             if (!cursorLocked)
             {

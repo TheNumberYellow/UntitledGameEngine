@@ -83,6 +83,11 @@ public:
         return GetFullPath() < other.GetFullPath();
     }
 
+    bool operator==(const FilePath& other) const
+    {
+        return GetFullPath() == other.GetFullPath();
+    }
+
 private:
 
     std::string AbsolutePath;

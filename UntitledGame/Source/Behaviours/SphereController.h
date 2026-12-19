@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Behaviour\Behaviour.h"
+#include "Behaviour/Behaviour.h"
 
 #include "Modules/AudioModule.h"
 
@@ -13,11 +13,15 @@ public:
 
     SphereController();
 
+    bool ValidOnSceneObject(SceneObject* Object) override;
+
     void Initialize(Scene* Scene) override;
     void Update(Scene* Scene, double DeltaTime) override;
     virtual void DrawInspectorPanel() override;
 
 private:
+
+    Model* m_Model = nullptr;
 
     Vec3f Velocity = Vec3f(0.0f, 0.0f, 0.0f);
     Quaternion LastRot;

@@ -1,16 +1,17 @@
 {
     "LastEditorCameraDir": [
-        -0.5587265491485596,
-        0.7924036383628845,
-        -0.24479570984840393
+        -0.9006438255310059,
+        0.1745506078004837,
+        -0.39797359704971313
     ],
     "LastEditorCameraPos": [
-        5.836918830871582,
-        -49.75862121582031,
-        11.755346298217773
+        0.533409833908081,
+        -58.527530670166016,
+        14.998291015625
     ],
     "LastOpenLevel": "Assets/levels/TestBed.lvl",
+    "LastOpenProject": "Projects/Weow.proj",
     "LastRotSnapEnabled": true,
     "LastTransSnapEnabled": true,
-    "TransSnapIndex": 3
+    "TransSnapIndex": 4
 }

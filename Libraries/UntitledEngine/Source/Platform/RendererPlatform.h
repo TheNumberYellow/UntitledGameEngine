@@ -7,7 +7,7 @@
 
 #include "EnginePlatform.h"
 #include "Math/Math.h"
-#include "GUID.hpp"
+#include "GUID.h"
 #include "Resource/ResourceData.h"
 
 // Opaque handles for platform-specifically defined types
@@ -193,7 +193,7 @@ public:
     bool IsTextureValid(Texture_ID texID);
     bool IsFBufferTextureValid(Framebuffer_ID bufID);
 
-    Cubemap_ID LoadCubemap(std::string filepath);
+    Cubemap_ID LoadCubemap(const std::vector<ResourceData>& datas);
     Cubemap_ID CreateCubemap(Vec2i faceSize, ColourFormat format = ColourFormat::RGB);
 
     Shader_ID LoadShader(std::string vertShaderSource, std::string fragShaderSource);

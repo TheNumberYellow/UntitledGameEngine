@@ -1,6 +1,9 @@
 #pragma once
 
-#include "Behaviour\Behaviour.h"
+#include "Behaviour/Behaviour.h"
+#include "Graphics/PointLight.h"
+
+class Model;
 
 class DumbSphere :
     public Behaviour
@@ -19,6 +22,7 @@ private:
 
     Vec3f Velocity = Vec3f(0.0f, 0.0f, 0.0f);
     Quaternion LastRot;
+    Model* m_Model = nullptr;
 
     Vec3f AngVel = Vec3f(0.0f, 0.0f, 0.0f);
 

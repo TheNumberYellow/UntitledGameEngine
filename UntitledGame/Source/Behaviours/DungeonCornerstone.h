@@ -1,6 +1,10 @@
 #pragma once
 #include "Behaviour/Behaviour.h"
 
+#include "Graphics/Material.h"
+
+class Model;
+
 class DungeonCornerstone : public Behaviour
 {
 public:
@@ -15,6 +19,8 @@ private:
     void AddHallway(AABB hallway, bool xDirection);
 
     Scene* ContainingScene = nullptr;
+
+    Model* m_Model = nullptr;
 
     Material GroundMat;
     Material CeilingMat;

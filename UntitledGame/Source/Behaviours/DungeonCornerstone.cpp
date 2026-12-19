@@ -1,5 +1,9 @@
 #include "DungeonCornerstone.h"
 
+#include "Modules/GraphicsModule.h"
+#include "Modules/CollisionModule.h"
+
+
 REGISTER_BEHAVIOUR(DungeonCornerstone);
 
 void DungeonCornerstone::Initialize(Scene* Scene)

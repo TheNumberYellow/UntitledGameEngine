@@ -1,5 +1,11 @@
 #include "RCCar.h"
 
+#include "Graphics/Model.h"
+#include "Modules/InputModule.h"
+#include "Modules/CollisionModule.h"
+#include "Modules/GraphicsModule.h"
+#include "Scene/Scene.h"
+
 REGISTER_BEHAVIOUR(RCCar);
 
 void RCCar::Update(Scene* Scene, double DeltaTime)

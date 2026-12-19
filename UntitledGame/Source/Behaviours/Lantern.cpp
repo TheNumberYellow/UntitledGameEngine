@@ -1,5 +1,7 @@
 #include "Lantern.h"
 
+#include "Scene/Scene.h"
+
 REGISTER_BEHAVIOUR(Lantern);
 
 void Lantern::Initialize(Scene* Scene)

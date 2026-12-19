@@ -1,6 +1,10 @@
 #pragma once
 #include "Behaviour/Behaviour.h"
 
+#include "Graphics/PointLight.h"
+
+class Model;
+
 class Lantern : public Behaviour
 {
 public:
@@ -11,6 +15,8 @@ public:
     virtual void DrawInspectorPanel() override;
 
 private:
+    Model* m_Model = nullptr;
+
     std::shared_ptr<PointLight> LanternLight = nullptr;
     Vec3f lightOffset = Vec3f(0.0f, 0.0f, 2.0f);
 

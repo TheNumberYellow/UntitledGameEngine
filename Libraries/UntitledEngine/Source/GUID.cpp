@@ -1,4 +1,4 @@
-#include "GUID.hpp"
+#include "GUID.h"
 
 uGUIDGenerator::uGUIDGenerator()
 {

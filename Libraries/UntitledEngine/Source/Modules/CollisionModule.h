@@ -103,8 +103,8 @@ private:
     std::unordered_map<StaticMesh_ID, CollisionMesh*> m_CollisionMeshMap;
 
     bool OctreeEnabled = true;
-    bool RaycastOctreeDebugDrawEnabled = false;
-    bool SphereCastOctreeDebugDrawEnabled = false;
+    bool RaycastOctreeDebugDrawEnabled = true;
+    bool SphereCastOctreeDebugDrawEnabled = true;
 
     static CollisionModule* s_Instance;
 };

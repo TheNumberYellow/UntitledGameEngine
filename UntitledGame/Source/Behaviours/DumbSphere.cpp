@@ -1,5 +1,8 @@
 #include "DumbSphere.h"
 
+#include "Scene/Scene.h"
+#include "Graphics/Model.h"
+
 REGISTER_BEHAVIOUR(DumbSphere);
 
 DumbSphere::DumbSphere()

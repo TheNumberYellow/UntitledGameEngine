@@ -476,7 +476,7 @@ namespace
 
         }
         
-        OpenGLTexture(const ResourceData& data, TextureMode minTexMode, TextureMode magTexMode)
+        OpenGLTexture(const ResourceData& data, TextureMode minTexMode, TextureMode magTexMode, bool useSRGB = false)
         {
             GLenum glMinTextureMode = 0;
             GLenum glMagTextureMode = 0;
@@ -522,6 +522,8 @@ namespace
             glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &anisotropic);
             glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, anisotropic);
 
+            GLint internalFormat = 0;
+
             switch (channels)
             {
             case 1:
@@ -529,12 +531,14 @@ namespace
                 createInfo = TextureCreateInfo(Vec2i(width, height), ColourFormat::Red, ColourFormat::Red, DataFormat::UNSIGNED_BYTE);
                 break;
             case 3:
-                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, textureData);
+                internalFormat = useSRGB ? GL_SRGB : GL_RGB;
+                glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, textureData);
                 createInfo = TextureCreateInfo(Vec2i(width, height), ColourFormat::RGB, ColourFormat::RGB, DataFormat::UNSIGNED_BYTE);
                 break;
             case 4:
             default:
-                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, textureData);
+                internalFormat = useSRGB ? GL_SRGB_ALPHA : GL_RGBA;
+                glTexImage2D(GL_TEXTURE_2D, 0, internalFormat, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, textureData);
                 createInfo = TextureCreateInfo(Vec2i(width, height), ColourFormat::RGBA, ColourFormat::RGBA, DataFormat::UNSIGNED_BYTE);
                 break;
 
@@ -681,60 +685,51 @@ namespace
             glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
         }
 
-        OpenGLCubemap(std::string filepath)
+        OpenGLCubemap(const std::vector<ResourceData>& datas)
         {
-            //temp(fraser) obviously
-            //std::vector<std::string> faces
-            //{
-            //    "Assets/textures/right.png",
-            //    "Assets/textures/left.png",
-            //    
-            //    "Assets/textures/front.png",
-            //    "Assets/textures/back.png",
+            glGenTextures(1, &texture);
+            glBindTexture(GL_TEXTURE_CUBE_MAP, texture);
 
-            //    "Assets/textures/top.png",
-            //    "Assets/textures/bottom.png",
-            //};
+            int width, height, nrChannels;
 
-            //glGenTextures(1, &texture);
-            //glBindTexture(GL_TEXTURE_CUBE_MAP, texture);
+            //stbi_set_flip_vertically_on_load(true);
 
-            //int width, height, nrChannels;
+            assert(datas.size() == 6);
 
-            ////stbi_set_flip_vertically_on_load(true);
+            for (unsigned int i = 0; i < datas.size(); i++)
+            {
 
-            //for (unsigned int i = 0; i < faces.size(); i++)
-            //{
-            //    unsigned char* data = stbi_load(faces[i].c_str(), &width, &height, &nrChannels, 0);
-            //    if (data)
-            //    {
-            //        // ASSUMPTION: all faces of the cubemap are the same size - which they should be, but if not this will cause problems
-            //        size = Vec2i(width, height);
-            //        glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i,
-            //            0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data
-            //        );
-            //        stbi_image_free(data);
-            //    }
-            //    else
-            //    {
-            //        Engine::FatalError("Cubemap tex failed to load at path : " + faces[i] + "\n");
-            //        stbi_image_free(data);
-            //    }
-            //}
+                unsigned char* data = stbi_load_from_memory(datas[i].GetData(), datas[i].GetSize(), &width, &height, &nrChannels, 0);
+                //unsigned char* data = stbi_load(faces[i].c_str(), &width, &height, &nrChannels, 0);
+                if (data)
+                {
+                    // ASSUMPTION: all faces of the cubemap are the same size - which they should be, but if not this will cause problems
+                    size = Vec2i(width, height);
+                    glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + i,
+                        0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data
+                    );
+                    stbi_image_free(data);
+                }
+                else
+                {
+                    Engine::FatalError("Cubemap tex failed to load.");
+                    stbi_image_free(data);
+                }
+            }
 
-            //glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-            //glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-            //glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-            //glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-            //glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
 
-            //if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-            //{
-            //    Engine::FatalError("Cubemap framebuffer is not complete!");
-            //}
+            if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+            {
+                Engine::FatalError("Cubemap framebuffer is not complete!");
+            }
 
-            //glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
-            //glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
+            glBindFramebuffer(GL_FRAMEBUFFER, 0);
         }
 
         Vec2i size;
@@ -1383,9 +1378,9 @@ bool Renderer::IsFBufferTextureValid(Framebuffer_ID bufID)
 }
 #pragma optimize("", on)
 
-Cubemap_ID Renderer::LoadCubemap(std::string filepath)
+Cubemap_ID Renderer::LoadCubemap(const std::vector<ResourceData>& datas)
 {
-    OpenGLCubemap newCubemap = OpenGLCubemap(filepath);
+    OpenGLCubemap newCubemap = OpenGLCubemap(datas);
 
     Cubemap_ID newID = cubemapIDGenerator.Generate();
 

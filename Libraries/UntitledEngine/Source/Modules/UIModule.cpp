@@ -194,6 +194,7 @@ UIModule::UIModule(GraphicsModule& graphics, TextModule& text, InputModule& inpu
         vec4 textureAt = texture(Texture, FragUV);
         OutColour = textureAt * vec4(Colour, 1.0);
 
+
         if (Clicking)
         {
             OutColour.rgb *= 0.5;
@@ -662,11 +663,16 @@ void UIModule::EndFrame()
         SliderRect.size = Vec2f(15.0f, FrameRect.size.y);
 
         // Scroll using mouse wheel
-        int mouseWheelDelta = m_Input.GetMouseState().GetDeltaMouseWheel();
-        if (mouseWheelDelta != 0)
+        Vec2f mousePos = m_Input.GetMouseState().GetMousePos();
+        
+        if (FrameRect.Contains(mousePos))
         {
-            frameState->verticalOffset -= mouseWheelDelta * 20.0f;
-            frameState->verticalOffset = std::clamp(frameState->verticalOffset, 0.0f, frameState->maxElementOffset);
+            int mouseWheelDelta = m_Input.GetMouseState().GetDeltaMouseWheel();
+            if (mouseWheelDelta != 0)
+            {
+                frameState->verticalOffset -= mouseWheelDelta * 20.0f;
+                frameState->verticalOffset = std::clamp(frameState->verticalOffset, 0.0f, frameState->maxElementOffset);
+            }
         }
 
         float vertOffset = frameState->verticalOffset;

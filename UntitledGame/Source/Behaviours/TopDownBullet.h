@@ -10,6 +10,8 @@ public:
 
     Vec3f Direction = Vec3f(1.0f, 0.0f, 0.0f);
 private:
+    Model* m_Model = nullptr;
+
     std::shared_ptr<PointLight> Light = nullptr;
 
     bool Initialized = false;

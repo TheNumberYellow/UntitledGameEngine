@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Behaviour/BehaviourRegistry.h"
 #include "Modules/ModuleManager.h"
 #include "Modules/CollisionModule.h"
 #include "Modules/GraphicsModule.h"
@@ -19,6 +20,7 @@ namespace he
 {
     struct HalfEdgeMesh;
 }
+struct ScenePoint;
 
 // TODO(Fraser): Move this to some reader/asset manager file
 enum FileReaderState
@@ -51,6 +53,8 @@ struct EditorRayCastHit
 };
 
 SceneRayCastHit Closer(const SceneRayCastHit& lhs, const SceneRayCastHit& rhs);
+
+std::vector<FilePath> GetAllResourcePathsFromScene(FilePath sceneFilePath);
 
 class Scene
 {
@@ -122,6 +126,8 @@ public:
     Model* GetModelByTag(std::string tag);
     std::vector<Model*> GetModelsByTag(std::string tag);
 
+    uGUID GetSceneObjectID(SceneObject* object) const;
+    SceneObject* GetSceneObjectByID(uGUID id) const;
 
 #ifdef USE_EDITOR
     std::vector<IEditorClickable*>& GetGenericEditorClickables();
@@ -170,6 +176,12 @@ public:
 
     void Clear();
 
+    // Behaviour stuff
+    Behaviour* AttachBehaviourToSceneObject(std::string BehaviourName, uGUID SceneObjectID);
+    Behaviour* AttachBehaviourToSceneObject(std::string BehaviourName, SceneObject* SceneObject);
+    Behaviour* GetBehaviourAttachedToSceneObject(uGUID SceneObjectID) const;
+    Behaviour* GetBehaviourAttachedToSceneObject(SceneObject* SceneObject) const;
+
 private:
 
     template<typename T>
@@ -211,6 +223,12 @@ private:
         return m_Decals;
     }
 
+    template<>
+    auto& GetRegistry<ScenePoint>()
+    {
+        return m_ScenePoints;
+    }
+
     void CopyInternal(const Scene& other);
 
     bool IsIgnored(Model* model, std::vector<Model*>& ignoredModels);
@@ -220,6 +238,8 @@ public:
     std::vector<std::shared_ptr<Model>> m_Models;
 private:
 
+    BehaviourRegistry m_BehaviourRegistry;
+
     std::unordered_map<uGUID, std::shared_ptr<SceneObject>> m_SceneObjects;
 
     std::vector<std::shared_ptr<PointLight>> m_PointLights;
@@ -227,6 +247,7 @@ private:
     std::vector<std::shared_ptr<SpotLight>> m_SpotLights;
 
     std::vector<std::shared_ptr<Decal>> m_Decals;
+    std::vector<std::shared_ptr<ScenePoint>> m_ScenePoints;
 
     // TODO: these might only be in editor builds (might all be converted to regular models in non-editor builds)
     std::vector< std::shared_ptr<he::HalfEdgeMesh>> m_HEMeshes;
@@ -285,9 +306,9 @@ private:
     static StaticMesh* SpotLightMesh;
     static Material* SpotLightMaterial;
     static Texture* DecalBillboardTexture;
+    static Texture* ScenePointTexture;
 #endif
 
-    uGUIDGenerator m_ModelIDGenerator;
     uGUIDGenerator m_SceneObjectIDGenerator;
 
     // Special case just for saving scenes "as" entities in the editor - will likely come back to this

@@ -1,7 +1,9 @@
 #pragma once
 
-#include "GameEngine.h"
+#include "BehaviourPrototypeManager.h"
+#include "GUID.h"
 #include "Modules/InputModule.h"
+#include "Platform/EnginePlatform.h"
 #include "Scene/Scene.h"
 
 #include <unordered_map>
@@ -9,16 +11,21 @@
 
 #define DEFINE_BEHAVIOUR(Type) static Behaviour* Type ## _Prototype; \
                                virtual Behaviour* Clone() const { return new Type(*this); }
-#define REGISTER_BEHAVIOUR(Type) Behaviour* Type::Type ## _Prototype = BehaviourRegistry::Get()->AddBehaviourPrototype(#Type, new Type()); \
+#define REGISTER_BEHAVIOUR(Type) Behaviour* Type::Type ## _Prototype = BehaviourPrototypeManager::Get()->AddBehaviourPrototype(#Type, new Type()); \
 
-
+class Camera;
 class Model;
+class SceneObject;
 
 class Behaviour
 {
 public:
     Behaviour();
-    Behaviour(Model* transform);
+    Behaviour(uGUID SceneObjectID);
+
+    // Returns true if the behaviour can be attached to the given scene object
+    // Override this in derived classes to implement custom behaviour attachment rules
+    virtual bool ValidOnSceneObject(SceneObject* Object);
 
     void SetSystemInputState(SystemInputState* InSystemInputState);
 
@@ -36,44 +43,11 @@ public:
     virtual void DrawInspectorPanel() {}
 
     std::string BehaviourName;
-    Model* m_Model = nullptr;
+    uGUID SceneObjectID;
 
 protected:
     SystemInputState* InputState;
     Camera* Cam;
     bool RunningLocally = true;
-};
-
-class BehaviourRegistry
-{
-public:
-
-    static BehaviourRegistry* Get();
-
-    Behaviour* AddBehaviourPrototype(std::string BehaviourName, Behaviour* NewBehaviour);
-
-    Behaviour* AttachNewBehaviour(std::string BehaviourName, Model* Model);
-    Behaviour* CopyAndAttachNewBehaviour(Behaviour* inBehaviour, Model* Model);
-
-    void InitializeModelBehaviours(Model* Model, Scene* Scene);
-    void UpdateModelBehaviours(Model* Model, Scene* Scene, double DeltaTime);
-    
-    Behaviour* GetBehaviourAttachedToEntity(Model* Model);
-    void DrawEntityInspectorPanel(Model* model);
-    std::vector<std::string> GetBehavioursAttachedToEntity(Model* Model);
-    void ClearBehavioursOnEntity(Model* Model);
-
-    void ClearAllAttachedBehaviours();
-
-    std::unordered_map<std::string, Behaviour*> GetBehaviours();
-
-private:
-
-    BehaviourRegistry() = default;
-
-    std::unordered_map<std::string, Behaviour*> m_BehaviourPrototypes;
-    std::unordered_map<Model*, std::vector<Behaviour*>> m_AttachedBehaviours;
-
-    static BehaviourRegistry* Instance;    
 };
 

@@ -41,11 +41,11 @@ void SystemInputState::UpdateMouseWheel(int delta)
 	m_MouseState.UpdateMouseWheel(delta);
 }
 
-void SystemInputState::SetMouseLocked(bool locked)
+void SystemInputState::SetMouseLocked(bool locked, bool useWindowCenter)
 {
 	if (locked)
 	{
-		Engine::LockCursor();
+		Engine::LockCursor(useWindowCenter);
 	}
 	else
 	{
@@ -138,9 +138,9 @@ void InputModule::ClearDeltaMousePos()
 	m_LocalSystemInputState.GetMouseState().ClearDeltaMousePos();
 }
 
-void InputModule::SetMouseLocked(bool locked)
+void InputModule::SetMouseLocked(bool locked, bool useWindowCenter)
 {
-    m_LocalSystemInputState.SetMouseLocked(locked);
+    m_LocalSystemInputState.SetMouseLocked(locked, useWindowCenter);
 }
 
 GamepadState& InputModule::GetGamepadState(int controllerIndex /*= 0*/)

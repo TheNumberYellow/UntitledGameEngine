@@ -11,6 +11,11 @@ ResourceModule* ResourceModule::s_Instance = nullptr;
 
 void PackageFile::AddResource(FilePath resourcePath)
 {
+    if (std::find(Resources.begin(), Resources.end(), resourcePath) != Resources.end())
+    {
+        Engine::DEBUGPrintf("Resource {} already added to package file.\n", resourcePath.GetRelativePath());
+        return;
+    }
     Resources.push_back(resourcePath);
 }
 

@@ -16,6 +16,7 @@ public:
 
 
 private:
+    Model* m_Model = nullptr;
 
     Vec3f Velocity = Vec3f(0.0f, 0.0f, 0.0f);
     bool Grounded = false;

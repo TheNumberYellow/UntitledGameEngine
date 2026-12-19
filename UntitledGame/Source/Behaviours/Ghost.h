@@ -1,6 +1,8 @@
 #pragma once
 #include "Behaviour/Behaviour.h"
 
+class Model;
+
 class Ghost : public Behaviour
 {
 public:
@@ -15,6 +17,6 @@ private:
     bool Started = false;
 
     Model* Target = nullptr;
-
+    Model* m_Model = nullptr;
 };
 

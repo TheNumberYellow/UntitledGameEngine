@@ -47,7 +47,7 @@ namespace Engine
     extern void Error(std::string errorMessage);
     extern void FatalError(std::string errorMessage);
 
-    extern void LockCursor();
+    extern void LockCursor(bool useWindowCenter = false);
     extern void UnlockCursor();
 
     extern void HideCursor();

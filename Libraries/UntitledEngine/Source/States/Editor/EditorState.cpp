@@ -6,6 +6,8 @@
 
 #include "State/StateRegistry.h"
 
+#include "Scene/ScenePoint.h"
+
 #include <fstream>
 #include <filesystem>
 #include <future>
@@ -84,68 +86,13 @@ void EditorState::OnInitialized(ArgsList args)
     // Set up material editor preview stuff
     MaterialPreviewCamera = Camera(Projection::Perspective);
 
-    // Check if there's an editor config file, if so load settings from it
-    std::filesystem::path EditorConfigPath = "EditorConfig";
-    if (std::filesystem::exists(EditorConfigPath))
-    {
-        std::ifstream EditorConfigFile(EditorConfigPath);
-        if (EditorConfigFile.is_open())
-        {
-            EditorConfigFile >> EditorConfig;
-
-            if (EditorConfig.contains("LastOpenLevel"))
-            {
-                CurrentLevelName = EditorConfig["LastOpenLevel"].get<std::string>();
-                EditorScene.Load(CurrentLevelName);
-            }
-            if (EditorConfig.contains("LastEditorCameraPos"))
-            {
-                std::vector<float> LastCameraPos = EditorConfig["LastEditorCameraPos"].get<std::vector<float>>();
-                if (LastCameraPos.size() == 3)
-                {
-                    ViewportCamera.SetPosition(Vec3f(LastCameraPos[0], LastCameraPos[1], LastCameraPos[2]));
-                }
-            }
-            if (EditorConfig.contains("LastEditorCameraDir"))
-            {
-                std::vector<float> LastCameraDir = EditorConfig["LastEditorCameraDir"].get<std::vector<float>>();
-                if (LastCameraDir.size() == 3)
-                {
-                    ViewportCamera.SetDirection(Vec3f(LastCameraDir[0], LastCameraDir[1], LastCameraDir[2]));
-                }
-            }
-            if (EditorConfig.contains("LastTransSnapEnabled"))
-            {
-                Cursor.ShouldSnapToGrid = EditorConfig["LastTransSnapEnabled"].get<bool>();
-            }
-            if (EditorConfig.contains("LastRotSnapEnabled"))
-            {
-                Cursor.ShouldSnapToRotationGrid = EditorConfig["LastRotSnapEnabled"].get<bool>();
-            }
-            if (EditorConfig.contains("TransSnapIndex"))
-            {
-                Cursor.TransSnapIndex = EditorConfig["TransSnapIndex"].get<int>();
-            }
-        }
-    }
+    LoadEditorConfigFile("EditorConfig");
 }
 
 void EditorState::OnUninitialized()
 {
     Engine::DEBUGPrint("EditorState Uninitialized");
-    // Save editor config file
-    std::filesystem::path EditorConfigPath = "EditorConfig";
-    std::ofstream EditorConfigFile(EditorConfigPath);
-    if (EditorConfigFile.is_open())
-    {
-        EditorConfig["LastOpenLevel"] = CurrentLevelName;
-        EditorConfig["LastEditorCameraPos"] = { ViewportCamera.GetPosition().x, ViewportCamera.GetPosition().y, ViewportCamera.GetPosition().z };
-        EditorConfig["LastEditorCameraDir"] = { ViewportCamera.GetDirection().x, ViewportCamera.GetDirection().y, ViewportCamera.GetDirection().z };
-        EditorConfig["LastTransSnapEnabled"] = Cursor.ShouldSnapToGrid;
-        EditorConfig["LastRotSnapEnabled"] = Cursor.ShouldSnapToRotationGrid;
-        EditorConfig["TransSnapIndex"] = Cursor.TransSnapIndex;
-        EditorConfigFile << EditorConfig.dump(4);
-    }
+    SaveEditorConfigFile("EditorConfig");
 }
 
 void EditorState::OnEnter()
@@ -210,6 +157,90 @@ void EditorState::OnResize()
     graphics->ResizeGBuffer(ViewportBuffer, ViewportRect.size);
 
     EntityCamera.SetScreenSize(ViewportRect.size);
+}
+
+
+void EditorState::LoadEditorConfigFile(FilePath EditorConfigPath)
+{
+    // Check if there's an editor config file, if so load settings from it
+    if (std::filesystem::exists(EditorConfigPath.GetFullPath()))
+    {
+        std::ifstream EditorConfigFile(EditorConfigPath.GetFullPath());
+        if (EditorConfigFile.is_open())
+        {
+            EditorConfigFile >> EditorConfig;
+
+            if (EditorConfig.contains("LastOpenLevel"))
+            {
+                CurrentLevelName = EditorConfig["LastOpenLevel"].get<std::string>();
+                EditorScene.Load(CurrentLevelName);
+            }
+            if (EditorConfig.contains("LastEditorCameraPos"))
+            {
+                std::vector<float> LastCameraPos = EditorConfig["LastEditorCameraPos"].get<std::vector<float>>();
+                if (LastCameraPos.size() == 3)
+                {
+                    ViewportCamera.SetPosition(Vec3f(LastCameraPos[0], LastCameraPos[1], LastCameraPos[2]));
+                }
+            }
+            if (EditorConfig.contains("LastEditorCameraDir"))
+            {
+                std::vector<float> LastCameraDir = EditorConfig["LastEditorCameraDir"].get<std::vector<float>>();
+                if (LastCameraDir.size() == 3)
+                {
+                    ViewportCamera.SetDirection(Vec3f(LastCameraDir[0], LastCameraDir[1], LastCameraDir[2]));
+                }
+            }
+            if (EditorConfig.contains("LastTransSnapEnabled"))
+            {
+                Cursor.ShouldSnapToGrid = EditorConfig["LastTransSnapEnabled"].get<bool>();
+            }
+            if (EditorConfig.contains("LastRotSnapEnabled"))
+            {
+                Cursor.ShouldSnapToRotationGrid = EditorConfig["LastRotSnapEnabled"].get<bool>();
+            }
+            if (EditorConfig.contains("TransSnapIndex"))
+            {
+                Cursor.TransSnapIndex = EditorConfig["TransSnapIndex"].get<int>();
+            }
+            if (EditorConfig.contains("LastOpenProject"))
+            {
+                std::string LastOpenProject = EditorConfig["LastOpenProject"].get<std::string>();
+                LoadProjectFile(LastOpenProject);
+            }
+        }
+    }
+}
+
+void EditorState::SaveEditorConfigFile(FilePath EditorConfigPath)
+{
+    // Save editor config file
+    std::ofstream EditorConfigFile(EditorConfigPath.GetFullPath());
+    if (EditorConfigFile.is_open())
+    {
+        EditorConfig["LastOpenLevel"] = CurrentLevelName;
+        EditorConfig["LastEditorCameraPos"] = { ViewportCamera.GetPosition().x, ViewportCamera.GetPosition().y, ViewportCamera.GetPosition().z };
+        EditorConfig["LastEditorCameraDir"] = { ViewportCamera.GetDirection().x, ViewportCamera.GetDirection().y, ViewportCamera.GetDirection().z };
+        EditorConfig["LastTransSnapEnabled"] = Cursor.ShouldSnapToGrid;
+        EditorConfig["LastRotSnapEnabled"] = Cursor.ShouldSnapToRotationGrid;
+        EditorConfig["TransSnapIndex"] = Cursor.TransSnapIndex;
+        if (CurrentProject.ProjectFilePath.GetFullPath() != "")
+        {
+            EditorConfig["LastOpenProject"] = CurrentProject.ProjectFilePath.GetRelativePath();
+        }
+        EditorConfigFile << EditorConfig.dump(4);
+    }
+}
+
+void EditorState::LoadProjectFile(FilePath ProjectFilePath)
+{
+    CurrentProject.LoadFromFile(ProjectFilePath);
+}
+
+void EditorState::SaveProjectFile(FilePath ProjectFilePath)
+{
+    CurrentProject.Name = ProjectFilePath.GetFileNameNoExt();
+    CurrentProject.SaveToFile(ProjectFilePath);
 }
 
 void EditorState::UpdateEditor(double DeltaTime)
@@ -533,6 +564,7 @@ void EditorState::LoadEditorResources()
     brainEntityTexture = *Registry->LoadTexture("Assets/images/brainTool.png");
     billboardEntityTexture = *Registry->LoadTexture("Assets/images/billboardTool.png");
     decalEntityTexture = *Registry->LoadTexture("Assets/images/decalTool.png");
+    pointEntityTexture = *Registry->LoadTexture("Assets/images/pointTool.png");
 
     // Load editor fonts
     DefaultFont = Text->LoadFont("Assets/fonts/ARLRDBD.TTF", 30);
@@ -846,7 +878,7 @@ void EditorState::DrawLevelEditor(GraphicsModule* Graphics, UIModule* UI, double
 
     float elapsedTime = (float)Engine::GetElapsedTime();
 
-    TextModule::Get()->DrawText("Elapsed Time: " + std::to_string(elapsedTime), &TestFont, GetEditorSceneViewportRect().location + Vec2f(0.0f, 60.0f));
+    //TextModule::Get()->DrawText("Elapsed Time: " + std::to_string(elapsedTime), &TestFont, GetEditorSceneViewportRect().location + Vec2f(0.0f, 60.0f));
 
 
     DrawEditorUI();
@@ -854,8 +886,33 @@ void EditorState::DrawLevelEditor(GraphicsModule* Graphics, UIModule* UI, double
 
 void EditorState::DrawProjectSettingsEditor()
 {
-    UIModule* UI = UIModule::Get();
-    
+    UIModule* UI = UIModule::Get(); 
+
+    UI->Text("Current Project: " + CurrentProject.Name, c_Teal);
+
+    UI->NewLine();
+
+    UI->StartFrame("Top_Project", PlacementSettings(PlacementType::FIT_WIDTH, 40.0f), 0.0f, c_FrameDark);
+    {
+        if (UI->TextButton("Load Project", Vec2f(100.0f, 40.0f), 8.0f, c_TopButtonAlt, Vec3f(1.0f, 1.0f, 1.0f)))
+        {
+            std::string FileName;
+            if (Engine::FileOpenDialog(FileName, "Load Project", "Project", "*.proj", "./Projects"))
+            {
+                LoadProjectFile(FileName);
+            }
+        }
+        if (UI->TextButton("Save Project", Vec2f(100.0f, 40.0f), 8.0f, c_TopButtonAlt, Vec3f(1.0f, 1.0f, 1.0f)))
+        {
+            std::string FileName;
+            if (Engine::FileSaveDialog(FileName, "Save Project", "Project", "*.proj", "./Projects"))
+            {
+                SaveProjectFile(FileName);
+            }
+        }
+    }
+    UI->EndFrame();
+
     UI->StartFrame("Project Build Settings", Vec2f(420.0f, 800.0f), 20.0f, c_NiceLighterBlue);
 
     {
@@ -897,6 +954,7 @@ void EditorState::DrawProjectSettingsEditor()
         {
             // Loop through all levels in levels folder and display them in a list
             std::string LevelsPath = "Assets/levels";
+
             for (const auto& entry : std::filesystem::directory_iterator(LevelsPath))
             {
                 std::filesystem::path ext = entry.path().extension();
@@ -906,19 +964,19 @@ void EditorState::DrawProjectSettingsEditor()
                     std::string levelName = entry.path().stem().generic_string();
 
                     bool isLevelIncluded = std::find(
-                        LevelsIncludedInBuild.begin(), LevelsIncludedInBuild.end(), levelName) != LevelsIncludedInBuild.end();
+                        CurrentProject.IncludedLevels.begin(), CurrentProject.IncludedLevels.end(), levelName) != CurrentProject.IncludedLevels.end();
 
                     if (UI->CheckBox("Include_" + levelName, isLevelIncluded, false))
                     {
                         if (!isLevelIncluded)
                         {
                             // Remove from included levels
-                            LevelsIncludedInBuild.erase(std::remove(LevelsIncludedInBuild.begin(), LevelsIncludedInBuild.end(), levelName), LevelsIncludedInBuild.end());
+                            CurrentProject.IncludedLevels.erase(std::remove(CurrentProject.IncludedLevels.begin(), CurrentProject.IncludedLevels.end(), levelName), CurrentProject.IncludedLevels.end());
                         }
                         else
                         {
                             // Add to included levels
-                            LevelsIncludedInBuild.push_back(levelName);
+                            CurrentProject.IncludedLevels.push_back(levelName);
                         }
                     }
                     UI->Text(levelName, isLevelIncluded ? c_Maroon : c_Black);
@@ -947,14 +1005,15 @@ void EditorState::DrawProjectSettingsEditor()
             std::vector<FilePath> EngineRequiredResources = ResourceModule::Get()->GetEngineRequiredAssets();
             ResourcePaths.insert(ResourcePaths.end(), EngineRequiredResources.begin(), EngineRequiredResources.end());
 
-            // Copy resources to build folder
-            //for (const FilePath& ResourcePath : ResourcePaths)
-            //{
-            //    std::string SourcePath = ResourcePath.GetFullPath();
-            //    std::string DestPath = "Gameout/" + ResourcePath.GetRelativePath();
-            //    std::filesystem::create_directories(std::filesystem::path(DestPath).parent_path());
-            //    std::filesystem::copy_file(SourcePath, DestPath, std::filesystem::copy_options::overwrite_existing);
-            //}
+            // Add resources from included levels
+            for (const std::string& IncludedLevel : CurrentProject.IncludedLevels)
+            {
+                std::string IncludedLevelPath = "Assets/levels/" + IncludedLevel + ".lvl";
+                ResourcePaths.push_back(IncludedLevelPath);
+            
+                std::vector<FilePath> IncludedLevelResources = GetAllResourcePathsFromScene(IncludedLevelPath);
+                ResourcePaths.insert(ResourcePaths.end(), IncludedLevelResources.begin(), IncludedLevelResources.end());
+            }
 
             PackageFile packageFile;
             for (const FilePath& resourcePath : ResourcePaths)
@@ -1819,13 +1878,12 @@ void EditorState::DrawTopPanel()
 
             Machine->PushState(NewGameState);
         }
-        if (UI->TextButton("New", Vec2f(40.0f, 40.0f), 8.0f, c_TopButton, Vec3f(1.0f, 1.0f, 1.0f)))
+        if (UI->TextButton("New Level", Vec2f(80.0f, 40.0f), 8.0f, c_TopButton, Vec3f(1.0f, 1.0f, 1.0f)))
         {
             Cursor.UnselectAll();
             EditorScene.Clear();
-            BehaviourRegistry::Get()->ClearAllAttachedBehaviours();
         }
-        if (UI->TextButton("Open", Vec2f(40.0f, 40.0f), 8.0f, c_TopButton, Vec3f(1.0f, 1.0f, 1.0f)))
+        if (UI->TextButton("Open Level", Vec2f(80.0f, 40.0f), 8.0f, c_TopButton, Vec3f(1.0f, 1.0f, 1.0f)))
         {
             Cursor.UnselectAll();
             std::string FileName;
@@ -1846,7 +1904,7 @@ void EditorState::DrawTopPanel()
                 Engine::SetWindowTitleText(CurrentLevelName);
             }
         }
-        if (UI->TextButton("Save", Vec2f(40.0f, 40.0f), 8.0f, c_TopButton, Vec3f(1.0f, 1.0f, 1.0f)))
+        if (UI->TextButton("Save Level", Vec2f(80.0f, 40.0f), 8.0f, c_TopButton, Vec3f(1.0f, 1.0f, 1.0f)))
         {
             std::string FileName;
             if (Engine::FileSaveDialog(FileName, "Save Level", "Level", "*.lvl", "./Assets/levels"))
@@ -1858,25 +1916,25 @@ void EditorState::DrawTopPanel()
 
         NetworkModule* Network = NetworkModule::Get();
         
-        static std::string ipString = "";
+        //static std::string ipString = "";
 
-        UI->TextEntry("IP", ipString, Vec2f(240.0f, 40.0f));
+        //UI->TextEntry("IP", ipString, Vec2f(240.0f, 40.0f));
 
-        if (UI->TextButton("Host", Vec2f(80.0f, 40.0f), 8.0f))
-        {
-            Network->StartServer();
-        }
+        //if (UI->TextButton("Host", Vec2f(80.0f, 40.0f), 8.0f))
+        //{
+        //    Network->StartServer();
+        //}
 
-        if (UI->TextButton("Connect", Vec2f(80.0f, 40.0f), 8.0f))
-        {
-            Network->StartClient(ipString);
-        }
+        //if (UI->TextButton("Connect", Vec2f(80.0f, 40.0f), 8.0f))
+        //{
+        //    Network->StartClient(ipString);
+        //}
 
-        if (UI->TextButton("Ping", Vec2f(80.0f, 40.0f), 8.0f))
-        {
-            Network->ClientPing();
-            Network->ServerPing();
-        }
+        //if (UI->TextButton("Ping", Vec2f(80.0f, 40.0f), 8.0f))
+        //{
+        //    Network->ClientPing();
+        //    Network->ServerPing();
+        //}
     }
     UI->EndFrame();
 }
@@ -1968,10 +2026,15 @@ void EditorState::DrawResourcesPanel(Scene& FocusedScene)
             {
                 for (auto& Mat : LoadedMaterials)
                 {
-                    Click materialClick = UI->ImgButton(Mat.m_Albedo->Path.GetFileNameNoExt(), *Mat.m_Albedo, Vec2f(80, 80), 5.0f, c_ResourceButton);
+                    Colour buttonColour = c_ResourceButton;
+                    if (lastUsedMaterial && Mat == *lastUsedMaterial)
+                    {
+                        buttonColour = c_SelectedButton;
+                    }
+
+                    Click materialClick = UI->ImgButton(Mat.m_Albedo->Path.GetFileNameNoExt() + "_Button", *Mat.m_Albedo, Vec2f(80, 80), 5.0f, buttonColour);
                     if (materialClick.clicking)
                     {
-                        lastUsedMaterial = &Mat;
                         if (!Cursor.IsDraggingSomething())
                         {
                             Material* MatPtr = &Mat;
@@ -1981,6 +2044,15 @@ void EditorState::DrawResourcesPanel(Scene& FocusedScene)
                     }
                     if (materialClick.clicked)
                     {
+                        if (!lastUsedMaterial || Mat != *lastUsedMaterial)
+                        {
+                            lastUsedMaterial = &Mat;
+                        }
+                        else
+                        {
+                            lastUsedMaterial = nullptr;
+                        }
+
                         Cursor.StopDragging();
                         Cursor.ApplyMaterialToSelectedObjects(Mat);
                     }
@@ -2054,6 +2126,15 @@ void EditorState::DrawResourcesPanel(Scene& FocusedScene)
                         Cursor.StartDraggingNewDecal(DecalPtr);
                     }
                 }
+                if (UI->ImgButton("PointEntity", pointEntityTexture, Vec2f(80.0f, 80.0f), 12.0f, c_ResourceButton).clicking)
+                {
+                    if (!Cursor.IsDraggingSomething())
+                    {
+                        std::shared_ptr<ScenePoint> PointPtr = FocusedScene.CreateObject<ScenePoint>();
+                        Cursor.StartDraggingNewScenePoint(PointPtr);
+                    }
+                }
+
                 if (UI->ImgButton("CameraEntity", cameraEntityTexture, Vec2f(80.0f, 80.0f), 12.0f, c_ResourceButton))
                 {
                 }
@@ -2074,7 +2155,7 @@ void EditorState::DrawResourcesPanel(Scene& FocusedScene)
 
             if (UI->StartTab("Behaviours", c_Tab))
             {
-                auto BehaviourMap = BehaviourRegistry::Get()->GetBehaviours();
+                auto BehaviourMap = BehaviourPrototypeManager::Get()->GetBehaviours();
 
                 for (auto Behaviour : BehaviourMap)
                 {
@@ -2157,7 +2238,7 @@ void EditorState::DrawInspectorPanel()
     {
         if (UI->StartTab("Scene Hierarchy"))
         {
-            //EditorScene.Dr
+            EditorScene.DrawSceneHierarchyPanel();
         }
         UI->EndTab();
 
